@@ -19,7 +19,7 @@ Each file in `agents/` is a thin subagent that loads the matching
 [`../personas/`](../personas/) file plus `../steering/` and runs a session through
 that lens. All nine lenses ship as subagents (coach, skeptic, journalist,
 future-self, intake, therapist, stoic, biographer, forensic-auditor) — the mapping
-is 1:1 with `personas/`. To add your own, copy `agents/_template.md` and point it
+is 1:1 with `personas/`. To add your own, copy `../templates/agent-template.md` and point it
 at a new `personas/` file; keep the body thin so the persona file stays the single
 source of truth.
 

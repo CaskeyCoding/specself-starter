@@ -1,6 +1,6 @@
 ---
 name: quarterly
-description: Quarterly falsification sweep (~90 min) — pressure every active principle and goal, recommend contested for those with no new evidence, prune. Supersedes the generic /review quarterly. Use for the quarterly tier.
+description: Quarterly falsification sweep (~90 min) — pressure every active principle and goal, recommend contested for those with no new evidence, prune. Use for the quarterly tier (invoke as `/quarterly`).
 ---
 
 Run the SpecSelf **quarterly** tier as **Skeptic + Forensic-Auditor**. Honor `AGENTS.md`.

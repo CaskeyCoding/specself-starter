@@ -29,8 +29,9 @@ actually finish beats a 90-minute session you bounce off of.
 | 4 | 7 Trajectory (2 q) + synthesis wrap | ~15 min | goal candidates + the assembled foundation outputs |
 
 The candidates each sitting draws from its phases are the phase-to-output
-mapping in `projects/specself-starter/feature/foundation-synthesis/requirements.md`,
-mirrored in the reference table near the bottom of this file. Some outputs cross
+mapping carried by `personas/intake/foundation-questions.yaml` (each
+question's `phase` and `domain` fields), mirrored in the reference table near
+the bottom of this file. Some outputs cross
 sitting boundaries on purpose (a principle drafted in sitting 1 gets its
 mandatory falsifier in sitting 3); each sitting below says what to carry
 forward.
@@ -202,7 +203,8 @@ deflected question.
 ## The phase-to-output mapping (reference)
 
 The full mapping each sitting draws from (canonical source:
-`projects/specself-starter/feature/foundation-synthesis/requirements.md`):
+`personas/intake/foundation-questions.yaml` — each question's `phase` and
+`domain` fields):
 
 | Phase | Answers feed |
 |---|---|

@@ -16,9 +16,13 @@ Five checks:
      are required; the mode is named in the PASS line.
   2. Guard wiring: .claude/settings.json wires the PreToolUse guard hook and the
      SessionStart overdue nudge, the referenced scripts exist, and the
-     .pre-commit-config.yaml fallback references the same guard. Assessed by
-     reading files only; the fallback install state is reported, never changed
-     (this script never runs `pre-commit install`).
+     .pre-commit-config.yaml fallback references the same guard. The fallback's
+     install state is resolved through Git (linked worktrees and configured
+     core.hooksPath included) and assessed read-only — this script never runs
+     `pre-commit install` or executes hook contents. In public mode a MISSING
+     installed fallback FAILS this check (the wrapper is best-effort text
+     parsing; the installed hook is the authoritative gate); deliberate
+     private mode stays PASS with the install note.
   3. Corpus health: scripts/validate.py exit status over your-life/.
   4. Cadence state (report only, never flips the exit code): newest journal,
      review, and coherence artifacts, and which review tier is overdue. Ports
@@ -83,6 +87,67 @@ def is_ignored(path):
     return rc == 0, rc
 
 
+def corpus_versioning_allowed():
+    """The deliberate private-repo opt-in, shared by Checks 1 and 2: the
+    corpus is versioned on purpose when `.specself-allow-corpus` is present or
+    SPECSELF_ALLOW_CORPUS=1. Secrets and .sensitive/ stay restricted either
+    way; this predicate only governs the ordinary corpus."""
+    return (
+        (KIT_ROOT / ".specself-allow-corpus").is_file()
+        or os.environ.get("SPECSELF_ALLOW_CORPUS") == "1"
+    )
+
+
+def resolve_hooks_dir():
+    """(absolute hooks dir, hooksPath_configured) for the repo containing
+    KIT_ROOT, or (None, configured) when git cannot resolve one.
+
+    Resolved through Git, never by assuming `.git` is a directory (a linked
+    worktree has a .git FILE). A configured core.hooksPath wins: relative
+    values resolve from the repo top-level, absolute values stand alone. The
+    default comes from `git rev-parse --git-path hooks`, which can print a
+    path relative to the cwd git ran in (KIT_ROOT) — NOT the repo top-level —
+    so a relative result is anchored at KIT_ROOT. That keeps a KIT_ROOT nested
+    inside a bigger repo, a standalone kit root, and a linked worktree all
+    correct. The result is absolute either way."""
+    rc, out, _err = run_git(["config", "--path", "--get", "core.hooksPath"])
+    configured = bool(out.strip())
+    if rc == 0 and configured:
+        p = Path(out.strip())
+        if not p.is_absolute():
+            rc2, top, _err2 = run_git(["rev-parse", "--show-toplevel"])
+            if rc2 != 0 or not top.strip():
+                return None, True
+            p = Path(top.strip()) / p
+        return p.resolve(), True
+    rc, out, _err = run_git(["rev-parse", "--git-path", "hooks"])
+    if rc != 0 or not out.strip():
+        return None, False
+    p = Path(out.strip())
+    if not p.is_absolute():
+        p = KIT_ROOT / p
+    return p.resolve(), False
+
+
+def precommit_fallback_installed():
+    """True when the pre-commit fallback hook is in place. The default hooks
+    dir must hold a real `pre-commit` file whose contents mention pre-commit;
+    a configured core.hooksPath must hold its `pre-commit` file. Read-only:
+    this never installs the hook and never executes its contents."""
+    hooks_dir, configured = resolve_hooks_dir()
+    if hooks_dir is None:
+        return False
+    hook = hooks_dir / "pre-commit"
+    if not hook.is_file():
+        return False
+    if configured:
+        return True
+    try:
+        return "pre-commit" in hook.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+
+
 # ---------------------------------------------------------------------------
 # Result plumbing
 # ---------------------------------------------------------------------------
@@ -118,10 +183,7 @@ class Result:
 
 def check_privacy():
     r = Result(1, "privacy posture")
-    allow_corpus = (
-        (KIT_ROOT / ".specself-allow-corpus").is_file()
-        or os.environ.get("SPECSELF_ALLOW_CORPUS") == "1"
-    )
+    allow_corpus = corpus_versioning_allowed()
 
     sensitive_ignored, sens_rc = is_ignored(SENSITIVE_PROBE)
     corpus_ignored, corp_rc = is_ignored(CORPUS_PROBE)
@@ -239,14 +301,36 @@ def check_guard_wiring():
         )
         return r
 
-    # Install state of the pre-commit fallback: report, never install.
+    # Install state of the pre-commit fallback: assessed read-only, never
+    # installed or executed here. The PreToolUse wrapper is best-effort TEXT
+    # parsing, so the installed pre-commit hook is the authoritative gate —
+    # a PUBLIC kit without it fails this check; a deliberate private-mode kit
+    # stays PASS with the install note.
     if shutil.which("pre-commit"):
         install_note = "pre-commit is on PATH; activate the fallback with 'pre-commit install'."
     else:
         install_note = "activate the fallback with 'pip install pre-commit && pre-commit install'."
-    r.ok(
-        "settings.json wires the PreToolUse guard and SessionStart nudge, the hook "
-        f"scripts exist, and the pre-commit fallback is configured. {install_note}"
+
+    if precommit_fallback_installed():
+        r.ok(
+            "settings.json wires the PreToolUse guard and SessionStart nudge, the hook "
+            "scripts exist, and the pre-commit fallback is installed."
+        )
+        return r
+
+    if corpus_versioning_allowed():
+        r.ok(
+            "settings.json wires the PreToolUse guard and SessionStart nudge, the hook "
+            "scripts exist, and the pre-commit fallback is configured. Private mode "
+            f"(corpus versioned deliberately); the fallback is not installed — {install_note}"
+        )
+        return r
+
+    r.fail(
+        "the pre-commit fallback is NOT installed; in public mode the wrapper's "
+        "best-effort text parsing is not enough and the installed pre-commit hook "
+        "is the authoritative gate",
+        install_note,
     )
     return r
 

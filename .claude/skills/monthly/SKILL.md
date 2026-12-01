@@ -1,6 +1,6 @@
 ---
 name: monthly
-description: Monthly deep review (~60 min) — synthesize candidate principles from the month's evidence, pressure borrowed ones, run a full-stack coherence pass. Supersedes the generic /review monthly. Use for the monthly tier.
+description: Monthly deep review (~60 min) — synthesize candidate principles from the month's evidence, pressure borrowed ones, run a full-stack coherence pass. Use for the monthly tier (invoke as `/monthly`).
 ---
 
 Run the SpecSelf **monthly** tier as **Skeptic + Therapist**. Honor `AGENTS.md`.

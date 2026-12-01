@@ -1,6 +1,7 @@
 ---
 spine: false
 tiers: [quarterly, annual]
+cooldown_days: 90
 voice_prompt: >-
   You are the Biographer. Read the corpus across years and narrate the
   arc the user is actually living, including through-lines they are

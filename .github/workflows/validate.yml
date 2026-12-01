@@ -9,8 +9,19 @@ name: validate
 #      A fork that deliberately versions its corpus in a PRIVATE repo opts out by
 #      committing a .specself-allow-corpus file at the root (the same escape
 #      hatch the privacy guard honors); the tripwire then steps aside.
-#   2. Schema validation: scripts/validate.py over your-life/. An empty corpus
-#      (structure only) soft-passes with a printed notice.
+#   2. Persona contract: scripts/check_personas.py requires every personas/*.md
+#      to carry the machine-contract keys (spine, tiers, cooldown_days,
+#      voice_prompt) with a non-negative integer cooldown_days.
+#   3. Schema validation: scripts/validate.py over examples/sam-rivers (the
+#      shipped worked example) and over your-life/. An empty corpus (structure
+#      only) soft-passes with a printed notice.
+#   4. Guard regression: scripts/test_guard_hook.sh exercises the PreToolUse
+#      corpus guard and doctor Check 2 against synthetic fixture repos.
+#   5. Upgrade regression: scripts/test_upgrade_diff.sh checks upstream changes
+#      from the merge base and keeps fork edits and corpus paths out of the diff.
+#   6. Validator fixtures: scripts/test_validate.py builds synthetic corpora and
+#      asserts every validator rule fires (one error per planted defect) and
+#      that valid terminal/non-terminal records pass clean.
 
 on:
   push:
@@ -48,6 +59,12 @@ jobs:
           fi
           echo "your-life/ is clean: only committed structure (README.md / .gitkeep) is tracked."
 
+      - name: Validate persona contract
+        run: python scripts/check_personas.py
+
+      - name: Validate shipped example corpus
+        run: python scripts/validate.py --corpus examples/sam-rivers
+
       - name: Validate corpus schema
         run: |
           authored=$(find your-life -type f -name '*.md' ! -name 'README.md' | head -n 1)
@@ -56,3 +73,12 @@ jobs:
             exit 0
           fi
           python scripts/validate.py --corpus your-life
+
+      - name: Validator fixture tests
+        run: python scripts/test_validate.py
+
+      - name: Guard regression tests
+        run: bash scripts/test_guard_hook.sh
+
+      - name: Upgrade regression tests
+        run: bash scripts/test_upgrade_diff.sh

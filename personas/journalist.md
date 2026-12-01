@@ -1,6 +1,6 @@
 ---
 spine: true
-tiers: [weekly, monthly, quarterly]
+tiers: [weekly, monthly, quarterly, annual]
 cooldown_days: 0
 priority_per_tier:
   weekly: 100

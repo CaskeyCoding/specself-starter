@@ -76,6 +76,10 @@ undated transitions. Alongside it:
 - `last_moved:` (projects only) — date of last real progress, which is not the
   same as last reviewed.
 
+All of these are date-only `YYYY-MM-DD` calendar dates — never timestamps —
+and the validator enforces both the shape and the calendar (2026-02-30 is an
+error, not a curiosity).
+
 ## Numbering: life-ADRs
 
 Decisions are numbered sequentially and zero-padded to three digits, globally
@@ -84,11 +88,31 @@ Decisions are numbered sequentially and zero-padded to three digits, globally
 ## Validating
 
 `scripts/validate.py` (stdlib only) checks a corpus against every rule on this
-page: required frontmatter per type, status enum membership, `serves:` /
-`supersedes:` / `related:` refs that resolve, a `kind: revealed` principle
-carrying dated evidence, a goal carrying a success-criteria checkbox, and
-`ended_on` set if and only if the status is terminal. Run it from
-`specself-starter/`:
+page and the published schemas under `schemas/`:
+
+- **Required keys per type** — a required key must be *present* even when its
+  value is legitimately empty (`serves: []`, `supersedes: []`, and `ended_on:`
+  on anything not yet terminal). Key presence and empty values are separate
+  questions: an absent key is an error; an allowed-empty value is not.
+- **Enum membership** — `status:` against the per-type table above; `kind:`,
+  `domain:`, and `confidence:` on principles; `type:` and `domain:` on
+  evidence; `tier:` on journal entries and reviews. Enum values are canonical
+  in `schemas/enums.yaml`. Free-text fields (`title:`, `horizon:`, `cadence:`,
+  `period:`) carry no enum and stay unconstrained.
+- **Dates** — every documented date field (`created:`, `last_reviewed:`,
+  `target_date:`, `last_moved:`, `date:`, and a non-empty `ended_on:`) must be
+  a real calendar date in `YYYY-MM-DD` — not a timestamp, not a reshuffled
+  order, not February 30th.
+- **References** — `serves:` / `supersedes:` / `related:` refs resolve.
+- **Principle body sections** — a principle carries all four headings from
+  `schemas/principle.schema.yaml` (`## Why`, `## Evidence`,
+  `## Falsification`, `## Tensions`), and a `kind: revealed` principle also
+  carries a dated item under `## Evidence`. An aspirational principle's empty
+  Evidence section is fine — missing evidence is what makes it aspirational.
+- **Goals** — a checkbox under `## Success criteria (falsifiable)`.
+- **Lifecycle** — `ended_on` set if and only if the status is terminal.
+
+Run it from `specself-starter/`:
 
 ```bash
 python scripts/validate.py                              # your-life/, the default
@@ -98,3 +122,8 @@ python scripts/validate.py --corpus examples/sam-rivers  # the worked example
 Errors exit 1, one line each. Warnings (empty `serves:` on a goal/project/
 habit, a `last_reviewed` older than 90 days) print but exit 0. A clean run
 prints a one-line OK summary with the file count.
+
+`scripts/test_validate.py` proves each rule fires: it builds synthetic fixture
+corpora in a temp directory and asserts one error per planted defect, plus the
+passing cases (valid terminal and non-terminal records, allowed empty values).
+CI runs it alongside the validator itself.

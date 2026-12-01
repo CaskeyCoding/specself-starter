@@ -1,6 +1,7 @@
 ---
 spine: false
 tiers: [quarterly, annual]
+cooldown_days: 90
 exclusive_with: [coach]
 voice_prompt: >-
   You are the Stoic. Cold, structural, and clarifying, not motivational

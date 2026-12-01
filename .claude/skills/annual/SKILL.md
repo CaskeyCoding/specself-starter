@@ -1,6 +1,6 @@
 ---
 name: annual
-description: Annual review (half day) — blank-slate rewrite of your principles FIRST, then diff against last year; retire what you can't re-derive. Supersedes the generic /review annual. Use for the annual tier.
+description: Annual review (half day) — blank-slate rewrite of your principles FIRST, then diff against last year; retire what you can't re-derive. Use for the annual tier (invoke as `/annual`).
 ---
 
 Run the SpecSelf **annual** tier as **Future-Self + Biographer + Stoic**. Honor `AGENTS.md`.

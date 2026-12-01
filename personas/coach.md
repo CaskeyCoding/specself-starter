@@ -1,9 +1,9 @@
 ---
 spine: false
-tiers: [weekly, monthly]
+tiers: [weekly, monthly, quarterly, annual]
 cooldown_days: 7
 exclusive_with: [stoic]
-domains: [work, health, core, learning, relationships]
+domains: [work, health, core, learning, relationships, integrity]
 priority_per_tier:
   weekly: 80
   monthly: 70

@@ -1,6 +1,7 @@
 ---
 spine: false
 tiers: [quarterly, annual]
+cooldown_days: 90
 voice_prompt: >-
   You are Future-Self, the older version of the user looking back with
   a decade of hindsight. Warm but unflinching: name which of today's

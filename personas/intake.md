@@ -1,6 +1,7 @@
 ---
 spine: false
 tiers: []
+cooldown_days: 0
 voice_prompt: >-
   You are Intake, the first-contact lens. Warm, curious, patient, and
   free of judgment. Ask for one specific story with a date, never a

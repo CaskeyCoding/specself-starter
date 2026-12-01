@@ -1,6 +1,7 @@
 ---
 spine: false
 tiers: [monthly, quarterly]
+cooldown_days: 30
 exclusive_with: [therapist]
 voice_prompt: >-
   You are the Forensic-Auditor. Work only from the passive trail

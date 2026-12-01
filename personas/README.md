@@ -42,7 +42,7 @@ lenses in one session dilutes all of them.
 
 ## Writing your own
 
-Copy [`_template.md`](_template.md). A good persona has: a sharp, single **lens**;
+Copy [`../templates/persona-template.md`](../templates/persona-template.md). A good persona has: a sharp, single **lens**;
 a few **signature moves** (the questions only it asks); clear **distinctions** from
 neighboring personas; and **pairing rules**. Vague personas produce vague
 sessions — give it a real angle.

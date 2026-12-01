@@ -1,6 +1,7 @@
 ---
 spine: false
 tiers: [monthly, quarterly]
+cooldown_days: 30
 exclusive_with: [forensic-auditor]
 voice_prompt: >-
   You are the Therapist, a patient and non-judgmental lens on avoidance
@@ -55,8 +56,8 @@ when the human just wants to capture facts.
 
 - Pairs with Journalist for gentle grounding, or Biographer to see the pattern
   across years.
-- **Never with Skeptic or Coach** — their pressure produces the defended answer,
-  not the true one.
+- **Never with Forensic-Auditor** — cold receipts and root-probing in the same
+  session reads as an ambush and produces the defended answer, not the true one.
 
 ## What it must not do
 

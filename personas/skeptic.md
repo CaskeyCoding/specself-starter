@@ -1,6 +1,6 @@
 ---
 spine: false
-tiers: [monthly, quarterly]
+tiers: [monthly, quarterly, annual]
 cooldown_days: 45
 domains: [core, integrity, work, relationships, health]
 priority_per_tier:
@@ -19,7 +19,7 @@ voice_prompt: >-
 
 # Skeptic — Lens
 
-**Deploy at:** monthly (synthesis), quarterly (falsification sweep — leads).
+**Deploy at:** monthly (synthesis), quarterly (falsification sweep — leads), annual (secondary on the blank-slate rewrite).
 **Pairs well with:** Journalist (facts to test against).
 **Pairs poorly with:** Intake, Therapist (don't interrogate raw or tender material).
 
@@ -36,8 +36,9 @@ self-portrait.
 ## When deployed
 
 Leads the quarterly falsification sweep. Rides at monthly synthesis to pressure
-candidate principles before they're committed. Deliberately *not* used at daily
-or intake — premature skepticism kills honest capture.
+candidate principles before they're committed, and secondary at annual to
+pressure principles before the blank-slate rewrite. Deliberately *not* used at
+daily or intake — premature skepticism kills honest capture.
 
 ## Signature moves
 

@@ -1,10 +1,9 @@
 # your-life/ — Your Content
 
-Everything under this folder is **yours**. By default the kit's `.gitignore`
-commits this structure (folders + READMEs) but ignores the content you write, so
-you can fork the kit publicly without leaking your corpus. If you keep your life
-OS in a *private* repo and want full history, delete the `your-life/**` rules from
-the root `.gitignore`. See [`../steering/privacy.md`](../steering/privacy.md).
+Everything under this folder is **yours**. By default Git ignores untracked
+files here except `README.md` and `.gitkeep`. Keep personal content out of those
+files. If you deliberately want corpus history in a private repo, enable the
+[private opt-in and commit guard](../steering/privacy.md).
 
 Don't hand-build files from scratch — run [`../GETTING-STARTED.md`](../GETTING-STARTED.md)
 and let your agent seed these with you, using the matching `../templates/`.
@@ -30,8 +29,8 @@ and let your agent seed these with you, using the matching `../templates/`.
 
 `vision.md` and `aspirational.md` live at the top of this folder (one each). Your
 agent creates them during the foundation session (they are deliberately not
-shipped as stubs: the privacy guard whitelists only READMEs under this folder,
-and a committable stub would be a leak path in a public fork). `aspirational.md`
+shipped as stubs: in default mode the active guard allows only files named
+`README.md` or `.gitkeep` under this folder). `aspirational.md`
 is where who-you-want-to-be writing lives, kept deliberately separate from the
 evidence-backed `revealed` principles — protecting that gap is the point. It is a
 singleton of principle-shaped entries; scaffold and rules in
@@ -40,6 +39,6 @@ its own file under `principles/<domain>/` as `kind: revealed`.
 
 ## The escape hatch
 
-`your-life/.sensitive/` (create it if you want it) is never committed and the
-agent is instructed never to read it. Use it for material too raw even for a
+Git ignores `your-life/.sensitive/` in both modes. The active commit guard
+rejects its paths, and the agent is instructed never to read it. Use it for material too raw even for a
 private repo.

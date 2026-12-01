@@ -8,9 +8,9 @@ AI agent (Claude Code or any agent that reads files) can reason over with you.
 
 It applies the rigor of spec-driven development to living: every part of your
 life becomes a diffable, dated, falsifiable artifact. The agent surfaces,
-connects, and challenges. **You decide and author.** Nothing here ships your
-data anywhere — your content lives in `your-life/`, on your machine, in your
-own private repo. No server, no account, no keys to lose.
+connects, and challenges. **You decide and author.** The kit stores your content
+as files in `your-life/` and sends nothing to SpecSelf. A hosted agent can send
+session inputs and file context to its provider.
 
 > "Specs for the self." The discipline you'd apply to a system, applied to a life.
 
@@ -26,27 +26,18 @@ Work](https://caskeycoding.com/blog/spec-driven-development-and-the-folder-archi
 
 ## Test drive it in five minutes
 
-You do not have to tell the system anything about yourself to see what it does.
-Clone the repo and run the weekly coherence report over the worked example
-corpus:
+Install Git and Python 3.11. The fictional demo runs locally without a
+GitHub sign-in or an agent account. From a terminal outside the repo, run:
 
 ```bash
-python scripts/coherence.py examples/sam-rivers
+git clone https://github.com/CaskeyCoding/specself-starter.git
+cd specself-starter
+python scripts/coherence.py examples/sam-rivers --today 2026-03-15
 ```
 
-You get the same kind of report the kit gives you after a few weeks of real
-use: the orphaned project, the starved area, the principle drifting from its
-evidence, and the one question worth sitting with. No account, no personal
-input, nothing to set up beyond the clone.
-
-That command prints this over the shipped fictional corpus (Sam Rivers, a solo
-game developer): one starved area, five stale artifacts, and a principle
-drifting from its evidence.
-
-![Weekly coherence report over the Sam Rivers example corpus, flagging a starved health area, five stale artifacts, and a principle drifting from its evidence.](.github/assets/demo-coherence.png)
-
-*Real output of `python scripts/coherence.py examples/sam-rivers`, over the
-fictional example corpus that ships in `examples/`.*
+The fictional Sam Rivers report for March 15, 2026 flags one starved area
+and one stalled project, with zero stale artifacts and zero drift findings.
+To evaluate the same fictional corpus as of today, omit `--today 2026-03-15`.
 
 And a foundation sitting looks like this: the agent asks, you answer, and it
 drafts a candidate principle from your own words for you to keep or discard. It
@@ -71,20 +62,20 @@ This is not an abstract framework. After a few weeks of use, a weekly review
 ends like this: a short report that names the gaps you would otherwise miss,
 followed by one question worth sitting with.
 
-<!-- source: steering/coherence.md -->
+<!-- source: python scripts/coherence.py examples/sam-rivers --today 2026-03-15 -->
 
-```
-Coherence, 2026-05-30 (weekly)
+```text
+Coherence - 2026-03-15 (examples/sam-rivers)
 
-Orphans:       1  (project: redesign-portfolio → no goal)
-Contradictions:1  (goal: double-client-load x principle: protect-deep-work)
-Starved areas: 1  (health, 0 evidence in 21d)
-Over-capacity: yes (7 active projects, 5 stalled)
-Stale:         1  (goal: learn-piano, recommend contested)
-Drift:         1  (aspirational → revealed candidate: give-feedback-i-d-want)
+Orphans:        0
+Contradictions: not mechanically checkable, deferred to persona review (see script docstring / personas/skeptic.md)
+Starved areas:  1
+  area:health -> 0 dated evidence (domain 'health') in 21d
+Over-capacity:  no (1 active project(s) (ceiling 3), 1 stalled (no last_moved in 7d), 1 active goal(s) (ceiling 3))
+Stale:          0
+Drift:          0
 
-Top question this week: You have 7 active projects and starved health for
-3 weeks. What comes off the list?
+Mechanical findings only; ranking the single sharpest question is a persona judgment call (steering/coherence.md) that this script does not attempt.
 ```
 
 The agent surfaces and challenges here; it never authors your record.
@@ -109,16 +100,32 @@ alignment across horizons.
 
 ## Get started (setup: about 5 minutes; first sitting: 15-20 minutes)
 
-1. **Use this template** (or clone it) into a new private repo. (about 5 minutes)
-2. Open it with your agent. Tell it:
+For local-only use, keep this checkout on your machine and leave the default
+ignore rules in place. To use GitHub, sign in and choose **Use this template**.
+Select your owner and repository name, choose **Private** under visibility,
+then create the repository. Use **Code, then HTTPS** in your new private repository
+to copy its clone URL. Substitute that URL for the public URL in the commands
+above and use your new repository name in the `cd` command. Open that private
+checkout for personal work.
+
+The foundation session needs a file-reading agent and any sign-in its provider
+requires. SpecSelf has no account. A hosted agent can send session inputs and
+file context to its provider, even when the checkout is local-only. Read the
+[privacy guide](steering/privacy.md) before sharing personal material. Save a
+first principle you approve under
+`your-life/principles/<domain>/<slug>.md` in your chosen checkout. For example,
+a fictional principle could go in `your-life/principles/core/pause-before-commit.md`.
+The default Git ignore rules still apply in a private clone.
+
+1. Open the checkout with your agent. Tell it:
    > "Read `AGENTS.md` and everything in `steering/`, then walk me through `GETTING-STARTED.md`."
-3. Do the **first foundation sitting** once (about 15-20 minutes, per
+2. Do the **first foundation sitting** once (about 15-20 minutes, per
    `GETTING-STARTED.md`): the agent interviews you and drafts your first
    candidate principles. The rest of the foundation (vision, areas, goals,
    projects) spreads across three more short sittings over your first week, so
    the largest ask never lands on day one. Arriving with years of notes
    already? Run `/adopt` instead and draft a first corpus from them.
-4. Run the loop from there: `/daily` capture, `/weekly` review, monthly+ deep
+3. Run the loop from there: `/daily` capture, `/weekly` review, monthly+ deep
    sessions. The agent reminds; you reflect.
 
 Any time, run `python scripts/doctor.py` for proof the privacy posture holds
@@ -167,15 +174,17 @@ kit: a principles + journal engine (the foundation interview, daily capture,
 weekly and monthly reviews, principle synthesis, and a principles-scope
 coherence report). It does not manage goals, areas, projects, or habits, and
 it will not grow those surfaces; this repo layout is the wider system of
-record. The app speaks the same contracts this kit defines (the schemas,
+record. The app is a **private, owner-only companion** and is not open for
+public signup; nothing in this kit requires it, and you can ignore it
+entirely. It speaks the same contracts this kit defines (the schemas,
 personas, prompts, and question bank here are the single source it vendors),
-and it exports your corpus in exactly this kit's `your-life/` shape, so you
-can start hosted and graduate to your own repo, or ignore the app entirely.
-The export includes an `EXPORT-REPORT.md` that names anything you need to
-backfill (a revealed principle still missing its dated evidence, say) before
-`scripts/validate.py` passes, so graduation is honest about what is left to do
-rather than promising a clean round trip. The kit is the whole method; the app
-is one convenient engine for part of it.
+and it exports the owner's corpus in exactly this kit's `your-life/` shape, so
+the owner's path out of the app is to export and graduate into a private clone
+of this kit. The export includes an `EXPORT-REPORT.md` that names anything
+that needs backfill (a revealed principle still missing its dated evidence,
+say) before `scripts/validate.py` passes, so graduation is honest about what
+is left to do rather than promising a clean round trip. The kit is the whole
+method and works from files you control with your chosen agent; the app is one convenient engine for part of it.
 
 ## Upgrading after you've diverged
 

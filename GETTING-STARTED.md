@@ -15,20 +15,44 @@ corpus is meant to be revised forever.
 > `/foundation` skill carries the sitting-by-sitting mechanics and the resume
 > state; this file is the human-facing map.
 
-**See the system alive first, if your checkout has it.** The full repo (not every
-generated kit ships this) includes an `examples/` folder: a small, **fictional**
-persona (Sam Rivers) worked end to end, one principle with its evidence, a goal
-laddering to a vision, a project, and a weekly review with the coherence check
-actually run. If present, read it once to see how the horizons connect before you
-build your own. (It is clearly-labeled fiction, zero real corpus.) You can also
-run `python scripts/coherence.py examples/sam-rivers` to see the kind of weekly
-report you will get, before telling the system anything about yourself.
-
 ## Before you start
 
+Install Git and Python 3.11. The fictional demo runs locally without a
+GitHub sign-in or an agent account. From a terminal outside the repo, run:
+
+```bash
+git clone https://github.com/CaskeyCoding/specself-starter.git
+cd specself-starter
+python scripts/coherence.py examples/sam-rivers --today 2026-03-15
+```
+
+The report reproduces the March 15, 2026 snapshot of the fictional Sam Rivers
+corpus. To evaluate the same fictional corpus as of today, omit `--today 2026-03-15`.
+If your generated kit has no `examples/` folder, use the public Starter
+checkout above for the demo.
+
+For local-only use, keep this checkout on your machine and leave the default
+ignore rules in place. To use GitHub, sign in and choose **Use this template**.
+Select your owner and repository name, choose **Private** under visibility,
+then create the repository. Use **Code, then HTTPS** in your new private repository
+to copy its clone URL. Substitute that URL for the public URL in the commands
+above and use your new repository name in the `cd` command. Open that private
+checkout for personal work.
+
+The foundation session needs a file-reading agent and any sign-in its provider
+requires. SpecSelf has no account. A hosted agent can send session inputs and
+file context to its provider, even when the checkout is local-only. Read the
+[privacy guide](steering/privacy.md) before sharing personal material. Save a
+first principle you approve under
+`your-life/principles/<domain>/<slug>.md` in your chosen checkout. For example,
+a fictional principle could go in `your-life/principles/core/pause-before-commit.md`.
+The default Git ignore rules still apply in a private clone.
+
 1. Decide your storage: private repo (recommended) or local-only. See
-   [`steering/privacy.md`](steering/privacy.md). If private repo, run
-   `bash scripts/set-privacy-mode.sh --private`: it flips the `.gitignore`
+   [`steering/privacy.md`](steering/privacy.md). If you want to version your
+   corpus, confirm your destination is Private on GitHub first. Then run
+   `bash scripts/set-privacy-mode.sh --private` (use Git Bash on Windows). It
+   flips the `.gitignore`
    rules and creates `.specself-allow-corpus` for you, so the privacy guard
    (below) lets you version your corpus. (Manual fallback: delete the
    `your-life/**` rules from `.gitignore` between the marker comments AND

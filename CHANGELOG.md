@@ -12,12 +12,72 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions are
   must hand-migrate (e.g. a template frontmatter field renamed or removed).
 - **minor** — additive, backward-compatible: a new skill, persona, template, or
   steering doc; an existing one improved without breaking the contract.
-- **patch** — wording, typos, formatting; no behavior change.
+- **patch** updates wording or fixes behavior within the existing artifact
+  contract. Stricter validation of existing requirements can surface errors
+  in artifacts that previously passed.
 
 A fork upgrades by pulling **structure** changes here that it wants; its corpus is
 never affected.
 
 ## [Unreleased]
+
+## [0.4.1]
+
+### Added
+
+- `scripts/check_personas.py`: stdlib-only contract check that every
+  `personas/*.md` carries the required machine-contract keys (`spine`, `tiers`,
+  `cooldown_days`, `voice_prompt`) with a non-negative integer `cooldown_days`.
+- `.github/workflows/validate.yml` now runs `check_personas.py` and validates
+  the shipped `examples/sam-rivers` corpus before the `your-life/` step, so a
+  fresh fork's CI validates what the kit ships, not just the user's own corpus.
+
+### Changed
+
+- Coach is eligible for quarterly and annual reviews and covers integrity.
+  Skeptic and Journalist are eligible for annual reviews.
+- The upgrade diff uses the merge base and includes scripts, schemas, CI,
+  and privacy configuration. It excludes the fork's corpus.
+- `personas/_template.md` moved to `templates/persona-template.md` and
+  `.claude/agents/_template.md` to `templates/agent-template.md`: the two
+  authoring templates no longer sit in live directories, where the persona
+  template taught placeholder frontmatter and the agent template registered as
+  a broken Claude Code subagent in every fork. References in
+  `personas/README.md` and `.claude/README.md` updated.
+
+### Fixed
+
+- The corpus validator checks published enum values, dates, and required
+  sections. Fork CI exercises those rules with synthetic fixtures.
+- The corpus guard adds best-effort detection of compound Git commands that
+  stage or commit corpus files. In public mode, the doctor reports a missing
+  pre-commit hook as a failed check.
+- `personas/{biographer,future-self,stoic}.md` gained `cooldown_days: 90`,
+  `personas/{forensic-auditor,therapist}.md` gained `cooldown_days: 30`, and
+  `personas/intake.md` gained `cooldown_days: 0` — the six personas were
+  missing the required key entirely; values derive from the tier cadence in
+  `steering/cadence.md`.
+- `personas/therapist.md`: the pairing-rules prose now names Forensic-Auditor
+  as the never-pair, matching its `exclusive_with` frontmatter (the prose
+  previously claimed Skeptic and Coach).
+- `personas/skeptic.md`: the "Deploy at" prose now includes annual, matching
+  its `tiers` frontmatter.
+
+## [0.4.0] — 2026-07-17
+
+The v3 wave: proof and fork-confidence.
+
+### Added
+
+- `scripts/doctor.py`: one command for proof the privacy posture holds (corpus
+  gitignored, guard hooks wired) plus the single next step to take.
+- `.github/workflows/validate.yml`: CI a fork inherits — runs the schema
+  validator and a corpus-leak tripwire on every push.
+- Demo proof assets under `.github/assets/` (the real coherence report and a
+  scripted foundation sitting over the Sam Rivers corpus), embedded in the
+  README, plus a social preview card.
+- The companion site gained an `/example` browser of the worked corpus, so a
+  visitor can click through the system before cloning anything.
 
 ### Fixed
 
@@ -28,6 +88,29 @@ never affected.
   near midnight now file under the user's own date. Matches the app-side fix
   landed the same day, so kit and app users in the same timezone still see
   the same prompts on the same day.
+
+## [0.3.0] — 2026-07-17
+
+The v2 wave: a foundation you actually finish, and a record that persists.
+
+### Added
+
+- The foundation session is staged into four short sittings across week one,
+  each ending with real drafts, with resume state in
+  `your-life/reflections/foundation-progress.md`; the one-sitting path stays
+  available. `GETTING-STARTED.md` walks the same staging.
+- `/adopt` skill: for a human arriving with years of notes, reads a named
+  source directory read-only and drafts bounded, source-cited candidates from
+  it — never copying notes wholesale.
+- Coherence reports persist per tier to `your-life/reviews/coherence/`
+  (`scripts/coherence.py --write ... --tier ...`) and gained a **Trend**
+  section; the weekly-through-annual skills read streaks back into the wrap so
+  a finding on a streak outranks a fresh one.
+- README: the coherence test drive (`python scripts/coherence.py
+  examples/sam-rivers`) moved above the fold, the first-session ask is staged,
+  the hosted-companion section documents the app's `EXPORT-REPORT.md` manifest
+  of what to backfill before `scripts/validate.py` passes, and the license
+  section is a plain MIT paragraph.
 
 ## [0.2.1] — 2026-07-15
 
@@ -120,6 +203,9 @@ upgrade.
   diffs a fork's structure against upstream and proposes updates, never touching
   `your-life/` corpus (SS-15).
 
-[Unreleased]: about:blank
-[0.2.0]: about:blank
-[0.1.0]: about:blank
+[Unreleased]: https://github.com/CaskeyCoding/specself-starter/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/CaskeyCoding/specself-starter/compare/v0.3.0...v0.4.0
+[0.3.0]: https://github.com/CaskeyCoding/specself-starter/compare/v0.2.1...v0.3.0
+[0.2.1]: https://github.com/CaskeyCoding/specself-starter/compare/v0.2.0...v0.2.1
+[0.2.0]: https://github.com/CaskeyCoding/specself-starter/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/CaskeyCoding/specself-starter/releases/tag/v0.1.0

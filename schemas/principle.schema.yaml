@@ -8,6 +8,10 @@
 artifact: principle
 identified_by: basename
 
+# Convention: `required: true` means the KEY must be present in the
+# frontmatter block. Whether the VALUE may be empty is stated per field in
+# its notes — key presence and nullable/empty values are separate contracts.
+# scripts/validate.py enforces presence for every required key.
 frontmatter:
   title:
     type: string
@@ -35,11 +39,11 @@ frontmatter:
     type: list
     item_type: reference
     reference_format: "type:slug"
-    required: false
+    required: true
     notes: >-
-      Higher-horizon artifacts this principle supports. Usually empty;
-      H5 is the top of the horizons stack. See `templates/README.md`
-      for the `type:slug` reference format.
+      Higher-horizon artifacts this principle supports. Required key whose
+      value is usually an empty list — H5 is the top of the horizons stack.
+      See `templates/README.md` for the `type:slug` reference format.
   created:
     type: date
     required: true
@@ -50,14 +54,18 @@ frontmatter:
     type: list
     item_type: reference
     reference_format: "principle:slug"
-    required: false
+    required: true
+    notes: >-
+      Principles this one replaces. Required key; the value is an empty
+      list when the principle supersedes nothing.
   ended_on:
     type: date
-    required: false
+    required: true
     notes: >-
-      Set the date this principle enters a terminal state (ADR-008 D4).
-      Required iff status is a terminal state for this type (`retired`,
-      per the per-type table in `templates/README.md`).
+      The date this principle enters a terminal state (ADR-008 D4). Required
+      key, nullable value: it stays empty while the status is non-terminal
+      and must be a real YYYY-MM-DD calendar date once the status is
+      terminal (`retired`, per the per-type table in `templates/README.md`).
 
 body_sections:
   - name: Why

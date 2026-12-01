@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# SpecSelf kit upgrade diff — STRUCTURE ONLY, read-only (SS-15).
+# SpecSelf kit upgrade diff: STRUCTURE ONLY, read-only.
 #
 # Shows what upstream changed in the kit's *structure* (templates/, steering/,
-# personas/, .claude/, and the top-level docs) versus your fork — so you can pull
-# template and skill improvements after you've diverged, WITHOUT ever touching
+# personas/, .claude/, scripts/, schemas/, .github/, privacy config, and docs)
+# since the merge base with your fork, so you can pull upstream improvements
+# after you've diverged, WITHOUT ever touching
 # your private `your-life/` corpus. This script never reads, diffs, proposes, or
 # writes anything under `your-life/`; it is a dry run that writes nothing at all.
 #
@@ -19,6 +20,7 @@ UPSTREAM="${1:-upstream/main}"
 # absent: your corpus is never compared, proposed, or touched.
 STRUCTURE=(
   templates steering personas .claude
+  scripts schemas .github .gitignore .pre-commit-config.yaml
   AGENTS.md CLAUDE.md GETTING-STARTED.md README.md
   CHANGELOG.md UPGRADING.md EXTRACTION.md examples
 )
@@ -27,7 +29,7 @@ STRUCTURE=(
 for p in "${STRUCTURE[@]}"; do
   case "$p" in
     your-life | your-life/*)
-      echo "refusing: your-life is your corpus, not kit structure — never upgraded." >&2
+      echo "refusing: your-life is your corpus, not kit structure; never upgraded." >&2
       exit 2
       ;;
   esac
@@ -39,22 +41,28 @@ if ! git rev-parse --verify --quiet "${UPSTREAM}" >/dev/null; then
   exit 1
 fi
 
-echo "SpecSelf upgrade — structure diff vs ${UPSTREAM}"
+if ! base="$(git merge-base HEAD "${UPSTREAM}")"; then
+  echo "Can't find a merge base between HEAD and '${UPSTREAM}' (unrelated histories)." >&2
+  echo "Fetch the shared history or choose an upstream ref with a common ancestor." >&2
+  exit 2
+fi
+
+echo "SpecSelf upgrade: upstream structure changes since merge base with ${UPSTREAM}"
 echo "(your-life/ corpus is never compared or touched)"
 echo
 
-changed="$(git diff --name-only HEAD "${UPSTREAM}" -- "${STRUCTURE[@]}")"
+changed="$(git diff --name-only "${base}" "${UPSTREAM}" -- "${STRUCTURE[@]}")"
 if [ -z "${changed}" ]; then
   echo "Up to date: no upstream structure changes since your fork. Nothing to do."
   exit 0
 fi
 
-git diff --stat HEAD "${UPSTREAM}" -- "${STRUCTURE[@]}"
+git diff --stat "${base}" "${UPSTREAM}" -- "${STRUCTURE[@]}"
 echo
 echo "Upstream changed these structure files (your edits win where you diverged):"
 echo "${changed}" | sed 's/^/  /'
 echo
-echo "DRY RUN — nothing was written. Apply selectively, one file at a time:"
+echo "DRY RUN: nothing was written. Apply selectively, one file at a time:"
 echo "  git checkout ${UPSTREAM} -- <path>     # take upstream's version of one file"
 echo "  git difftool ${UPSTREAM} -- <path>     # or merge by hand, keeping your edits"
 echo
