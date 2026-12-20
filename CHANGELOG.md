@@ -21,6 +21,31 @@ never affected.
 
 ## [Unreleased]
 
+### Added
+
+- `scripts/mcp-config.py`: zero-dependency Python 3.11+ generator for
+  [`specself-local`](https://github.com/CaskeyCoding/specself-local) v1 policy
+  manifests and ready-to-use MCP client configs (Claude Code, Claude Desktop,
+  Codex, generic MCP JSON) targeting `your-life/` via `--policy-file` or
+  explicit `--allow` flags.
+- `scripts/guard_corpus_commit.py`, `scripts/set_privacy_mode.py`, and
+  `scripts/overdue.py`: cross-platform stdlib-only Python ports of the privacy
+  guard, privacy-mode switcher, and overdue nudge so hooks work natively on
+  Windows, macOS, and Linux without Git Bash.
+- `scripts/test_privacy_hooks.py` and `scripts/test_mcp_config.py`: automated
+  unit test suites wired into `.github/workflows/validate.yml`.
+
+### Changed
+
+- `README.md` and `GETTING-STARTED.md`: cross-linked `specself-local` read-only
+  MCP integration with copy-paste `your-life/` examples and documented the
+  separation between `specself-starter` (markdown kit + `scripts/`) and
+  `specself-local` (`specself` CLI).
+- `.claude/settings.json`, `.pre-commit-config.yaml`, `scripts/doctor.py`,
+  `steering/privacy.md`, and `.claude/README.md`: wired the cross-platform
+  Python hooks directly while keeping thin backwards-compatible `.sh` wrappers.
+- `.gitignore`: ignore generated `specself-policy.json` by default.
+
 ## [0.4.1]
 
 ### Added

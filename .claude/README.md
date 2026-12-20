@@ -32,17 +32,21 @@ template and runs the session. See `CLAUDE.md` for the table.
 
 ## The hooks
 
-`settings.json` runs a SessionStart hook (`../scripts/overdue.sh`, which computes
-per-tier overdue from `your-life/reviews/` filenames and prints one line per
-overdue tier — silent when everything is current, and it only prints, never writes
-a review) and a `PreToolUse` privacy guard that blocks any `git commit`/`git push`
-of `your-life/` corpus or secrets. The guard also runs without Claude via the
-`pre-commit` fallback; see `GETTING-STARTED.md`. Edit or remove either freely.
+`settings.json` runs two stdlib-only Python 3.11+ hooks:
+
+- `SessionStart` (`../scripts/overdue.py`) computes per-tier overdue status from
+  `your-life/reviews/` filenames and prints one line per overdue tier — silent
+  when everything is current, and it only prints, never writes a review.
+- `PreToolUse` (`../scripts/guard_corpus_commit.py --hook`) blocks any
+  `git commit`/`git push` of `your-life/` corpus or secrets. The same guard also
+  runs without Claude via the `pre-commit` fallback; see `GETTING-STARTED.md`.
+
+Thin `.sh` wrappers remain in `.claude/hooks/` and `scripts/` for backwards
+compatibility. Edit or remove either hook block freely.
 
 ### Windows
 
-The SessionStart hook above (`../scripts/overdue.sh`) and `../bundle-context.sh`
-are POSIX shell, so they need Git Bash or WSL on Windows. `../scripts/overdue.ps1`
-is the native PowerShell twin of the overdue check, for running it by hand, and
-`../bundle-context.ps1` is the native PowerShell twin of the bundler; neither
-needs Git Bash or WSL.
+Both hooks in `settings.json`, the `pre-commit` privacy guard, and
+`../scripts/set_privacy_mode.py` run natively on Windows with Python 3.11+ and
+need neither Git Bash nor WSL. `../bundle-context.ps1` and
+`../scripts/overdue.ps1` remain available for native PowerShell users.

@@ -51,8 +51,9 @@ The default Git ignore rules still apply in a private clone.
 1. Decide your storage: private repo (recommended) or local-only. See
    [`steering/privacy.md`](steering/privacy.md). If you want to version your
    corpus, confirm your destination is Private on GitHub first. Then run
-   `bash scripts/set-privacy-mode.sh --private` (use Git Bash on Windows). It
-   flips the `.gitignore`
+   `python scripts/set_privacy_mode.py --private` (works natively on Windows,
+   macOS, and Linux — no Git Bash required; `scripts/set-privacy-mode.sh`
+   remains as a thin POSIX wrapper). It flips the `.gitignore`
    rules and creates `.specself-allow-corpus` for you, so the privacy guard
    (below) lets you version your corpus. (Manual fallback: delete the
    `your-life/**` rules from `.gitignore` between the marker comments AND
@@ -62,13 +63,15 @@ The default Git ignore rules still apply in a private clone.
 
 ## The privacy guard (your corpus stays yours)
 
-The kit ships a deterministic guard that refuses to commit your private
-`your-life/` corpus or anything secret-shaped. It runs two ways, both calling the
-same script (`.claude/hooks/guard-corpus-commit.sh`):
+The kit ships a deterministic, cross-platform Python 3.11+ guard that refuses to
+commit your private `your-life/` corpus or anything secret-shaped. It runs
+natively on Windows, macOS, and Linux (no Git Bash required) in two ways, both
+calling the same script (`scripts/guard_corpus_commit.py`; the legacy
+`.claude/hooks/guard-corpus-commit*.sh` scripts remain as thin wrappers):
 
 - **In Claude Code**, a `PreToolUse` hook in
-  [`.claude/settings.json`](.claude/settings.json) blocks any `git commit`/`git push`
-  that includes corpus or a secret, in-session.
+  [`.claude/settings.json`](.claude/settings.json) (`python scripts/guard_corpus_commit.py --hook`)
+  blocks any `git commit`/`git push` that includes corpus or a secret, in-session.
 - **In any git client**, install the pre-commit fallback once:
 
   ```bash
@@ -252,11 +255,11 @@ You are live. From here it is the loop:
 The system gets more valuable the longer you run it, because the diff across time
 *is* the insight. Start rough. Revise forever.
 
-## Using your corpus as context (in any Claude chat)
+## Using your corpus as context (in any chat or MCP client)
 
 The foundation session and the cadence run best in Claude Code, where the agent
 reads your files directly. But your principles are useful in any conversation, not
-just reflection sessions. Three ways to bring them in, easiest first.
+just reflection sessions. Four ways to bring them in, easiest first.
 
 ### 1. A Claude Project (best for everyday chats)
 
@@ -285,6 +288,59 @@ PowerShell with neither Git Bash nor WSL, `./bundle-context.ps1`. Either one
 writes `context-bundle.md`: the contract plus your vision and principles in a
 single file. Paste it at the top of any chat, or attach it. The output
 contains your corpus, so it is gitignored by default. Never commit it.
+
+### 4. Local read-only MCP server (`specself-local`)
+
+If you use an MCP-compatible client (Claude Code, Claude Desktop, Codex, Cursor,
+etc.), connect your `your-life/` folder through
+[`specself-local`](https://github.com/CaskeyCoding/specself-local) — a separate,
+zero-dependency local stdio MCP server.
+
+- **`specself-starter` (this repo)** is the markdown kit, method, and `scripts/`
+  utilities (it does not install a `specself` CLI command).
+- **`specself-local`** provides the `specself` CLI (`specself init`,
+  `specself doctor`, `specself mcp`) and exposes only the exact `your-life/`
+  files you allowlist, read-only, with the SpecSelf one rule advertised in MCP
+  `initialize.instructions`. Unselected files and `your-life/.sensitive/` are
+  never read.
+
+Generate ready-to-use snippets with `scripts/mcp-config.py` (run `--help` for all
+options; you can test-drive it on `--corpus examples/sam-rivers` first):
+
+```bash
+# 1) Write a gitignored policy manifest and print a Claude Code add command
+python scripts/mcp-config.py --target claude-code --corpus your-life --write-policy specself-policy.json
+
+# 2) Or generate explicit --allow MCP JSON for Claude Desktop / generic clients
+python scripts/mcp-config.py --target claude-desktop --corpus your-life \
+  --allow vision.md --allow principles/core/pause-before-commit.md \
+  --allow journal/2026-10-10.md --journal-days 14
+
+# 3) Or generate a Codex CLI TOML block referencing your policy file
+python scripts/mcp-config.py --target codex --corpus your-life --policy-file specself-policy.json
+```
+
+A minimal generic MCP JSON block (for Claude Desktop or any stdio MCP client)
+using `--policy-file` looks like:
+
+```json
+{
+  "mcpServers": {
+    "specself": {
+      "command": "uvx",
+      "args": [
+        "--from", "specself-local",
+        "specself", "mcp", "/path/to/specself-starter/your-life",
+        "--policy-file", "/path/to/specself-starter/specself-policy.json"
+      ]
+    }
+  }
+}
+```
+
+Remember that `specself-policy.json` can reveal filenames from `your-life/`, so it
+is gitignored by default. And while `specself-local` is local and read-only, your
+MCP client may still send selected content to its model provider.
 
 Whichever path you use, the rule holds: the assistant may read and question
 everything in your context, but you author the record. It never rewrites a

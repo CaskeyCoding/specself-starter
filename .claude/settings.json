@@ -1,12 +1,12 @@
 {
-  "$comment": "SpecSelf Starter — Claude Code settings. SessionStart computes per-tier overdue (weekly/monthly/quarterly/annual) from your-life/reviews/ filenames and prints one line per tier that's overdue; it stays silent when everything is current, and it only prints — it never writes a review. PreToolUse runs the privacy guard before any git commit/push and BLOCKS it when the change includes private your-life/ corpus or a secret — your life stays yours. The guard checks paths, so editing .gitignore does not bypass it; its agent-independent twin is the pre-commit hook (.pre-commit-config.yaml). Remove either block freely.",
+  "$comment": "SpecSelf Starter — Claude Code settings. SessionStart computes per-tier overdue (weekly/monthly/quarterly/annual) from your-life/reviews/ filenames via cross-platform Python (scripts/overdue.py) and prints one line per overdue tier; it stays silent when current and never writes a review. PreToolUse runs the cross-platform Python privacy guard (scripts/guard_corpus_commit.py --hook) before any git commit/push and BLOCKS it when the change includes private your-life/ corpus or a secret — your life stays yours. The guard checks paths, so editing .gitignore does not bypass it; its agent-independent twin is the pre-commit hook (.pre-commit-config.yaml). Remove either block freely.",
   "hooks": {
     "SessionStart": [
       {
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PROJECT_DIR:-.}\"/scripts/overdue.sh"
+            "command": "python scripts/overdue.py"
           }
         ]
       }
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash .claude/hooks/guard-corpus-commit-hook.sh"
+            "command": "python scripts/guard_corpus_commit.py --hook"
           }
         ]
       }

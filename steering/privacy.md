@@ -30,18 +30,22 @@ Two sensible setups:
 ## Commit guard
 
 To version corpus files, confirm the destination is private, then run
-`bash scripts/set-privacy-mode.sh --private` from the kit root (use Git Bash on
-Windows). This removes the managed corpus ignore rules and creates
-`.specself-allow-corpus`, which permits ordinary corpus paths in the guard.
-The guard reads the marker locally and cannot verify repository visibility.
+`python scripts/set_privacy_mode.py --private` from the kit root (works natively
+on Windows, macOS, and Linux with Python 3.11+; `scripts/set-privacy-mode.sh`
+remains as a thin POSIX wrapper). This removes the managed corpus ignore rules
+and creates `.specself-allow-corpus`, which permits ordinary corpus paths in the
+guard. The guard reads the marker locally and cannot verify repository
+visibility.
 
 Install the fallback with `pip install pre-commit` and `pre-commit install` from
-the kit root. The hook needs Bash on PATH. When it runs, it rejects checked
+the kit root. The hook (`scripts/guard_corpus_commit.py`) uses stdlib Python
+3.11+ only and needs no Bash on PATH. When it runs, it rejects checked
 `.sensitive/` paths and recognized secret patterns in checked files in both
 modes. Without the private opt-in, it also rejects checked `your-life/` paths
 except files named `README.md` or `.gitkeep`. Claude Code's enabled
-`PreToolUse` hook adds best-effort detection within its Bash sessions. The
-fallback runs at commit time when installed and invoked.
+`PreToolUse` hook (`python scripts/guard_corpus_commit.py --hook`) adds
+best-effort detection within its Bash sessions. The fallback runs at commit time
+when installed and invoked.
 
 ## The `.sensitive/` escape hatch
 

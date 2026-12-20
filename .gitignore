@@ -20,11 +20,14 @@ your-life/**
 **/.sensitive/
 .sensitive/
 
-# --- Generated context bundle (contains your corpus; never commit) ---
+# --- Generated context bundle & local MCP policy (may name/contain your corpus; never commit) ---
 context-bundle.md
+specself-policy.json
 
 # --- Local agent / tooling noise ---
 .DS_Store
 *.log
 .env
 .env.*
+__pycache__/
+*.pyc
