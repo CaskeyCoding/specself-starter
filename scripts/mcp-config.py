@@ -302,7 +302,7 @@ def build_mcp_command(
 ) -> tuple[str, list[str]]:
     """Build (command, args) for launching `specself mcp` over stdio."""
     if specself_bin:
-        command = Path(specself_bin).as_posix() if ("\\" in specself_bin or "/" in specself_bin) else specself_bin
+        command = specself_bin.replace("\\", "/")
         args: list[str] = ["mcp", mcp_root.as_posix()]
     elif launcher == "specself":
         command = "specself"
