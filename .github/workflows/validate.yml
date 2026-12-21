@@ -77,6 +77,12 @@ jobs:
       - name: Validator fixture tests
         run: python scripts/test_validate.py
 
+      - name: Cross-platform privacy hooks and overdue tests
+        run: python scripts/test_privacy_hooks.py
+
+      - name: MCP config generator tests
+        run: python scripts/test_mcp_config.py
+
       - name: Guard regression tests
         run: bash scripts/test_guard_hook.sh
 

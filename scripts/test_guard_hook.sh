@@ -53,17 +53,18 @@ FIXTURE_EMAIL="fixture@example.invalid"
 # stage synthetic corpus paths directly for the staged-set tests.
 build_hook_repo() {
   local dest="$1"
-  mkdir -p "$dest/.claude/hooks"
+  mkdir -p "$dest/.claude/hooks" "$dest/scripts"
   cp "$KIT_ROOT/.claude/hooks/guard-corpus-commit-hook.sh" "$dest/.claude/hooks/"
   cp "$KIT_ROOT/.claude/hooks/guard-corpus-commit.sh" "$dest/.claude/hooks/"
+  cp "$KIT_ROOT/scripts/guard_corpus_commit.py" "$dest/scripts/"
   git -C "$dest" init -q
   git -C "$dest" -c user.name="$FIXTURE_NAME" -c user.email="$FIXTURE_EMAIL" \
     commit -q --allow-empty -m "synthetic fixture init"
 }
 
 # The minimum synthetic kit structure doctor.py needs: settings.json, both
-# hook scripts, overdue.sh, validate.py, .pre-commit-config.yaml, the kit
-# .gitignore posture, and empty your-life/ structure. $2 = doctor.py source.
+# hook scripts, overdue.py/overdue.sh, validate.py, .pre-commit-config.yaml,
+# the kit .gitignore posture, and empty your-life/ structure. $2 = doctor.py source.
 build_doctor_repo() {
   local dest="$1" doctor_src="$2"
   mkdir -p "$dest/.claude/hooks" "$dest/scripts" \
@@ -72,6 +73,8 @@ build_doctor_repo() {
   cp "$KIT_ROOT/.claude/hooks/guard-corpus-commit.sh" "$dest/.claude/hooks/"
   cp "$KIT_ROOT/.claude/settings.json" "$dest/.claude/"
   cp "$KIT_ROOT/.pre-commit-config.yaml" "$dest/"
+  cp "$KIT_ROOT/scripts/guard_corpus_commit.py" "$dest/scripts/"
+  cp "$KIT_ROOT/scripts/overdue.py" "$dest/scripts/"
   cp "$KIT_ROOT/scripts/overdue.sh" "$dest/scripts/"
   cp "$KIT_ROOT/scripts/validate.py" "$dest/scripts/"
   cp "$doctor_src" "$dest/scripts/doctor.py"

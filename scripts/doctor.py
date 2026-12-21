@@ -187,8 +187,9 @@ def check_privacy():
 
     sensitive_ignored, sens_rc = is_ignored(SENSITIVE_PROBE)
     corpus_ignored, corp_rc = is_ignored(CORPUS_PROBE)
-    guard = KIT_ROOT / ".claude" / "hooks" / "guard-corpus-commit.sh"
-    guard_reachable = guard.is_file()
+    guard_py = KIT_ROOT / "scripts" / "guard_corpus_commit.py"
+    guard_sh = KIT_ROOT / ".claude" / "hooks" / "guard-corpus-commit.sh"
+    guard_reachable = guard_py.is_file() or guard_sh.is_file()
 
     if sens_rc is None:
         r.fail(
@@ -208,10 +209,10 @@ def check_privacy():
         problems.append("your-life/** corpus content is NOT gitignored")
         r.hints.append(
             "restore the 'your-life/**' block in .gitignore, or run "
-            "scripts/set-privacy-mode.sh --private for a deliberate private repo."
+            "python scripts/set_privacy_mode.py --private for a deliberate private repo."
         )
     if not guard_reachable:
-        problems.append(".claude/hooks/guard-corpus-commit.sh is missing")
+        problems.append("scripts/guard_corpus_commit.py is missing")
         r.hints.append("the pre-commit guard script is gone; restore it from the kit.")
 
     if problems:
@@ -270,27 +271,55 @@ def check_guard_wiring():
     session_cmds = list(_hook_commands(hooks.get("SessionStart")))
 
     problems = []
-    if not any("guard-corpus-commit-hook.sh" in c for c in pretool_cmds):
+    pretool_uses_py = any("guard_corpus_commit.py" in c for c in pretool_cmds)
+    pretool_uses_sh = any("guard-corpus-commit-hook.sh" in c for c in pretool_cmds)
+    session_uses_py = any("overdue.py" in c for c in session_cmds)
+    session_uses_sh = any("overdue.sh" in c for c in session_cmds)
+
+    if not (pretool_uses_py or pretool_uses_sh):
         problems.append("PreToolUse guard hook not wired in settings.json")
-    if not any("overdue.sh" in c for c in session_cmds):
+    if not (session_uses_py or session_uses_sh):
         problems.append("SessionStart overdue nudge not wired in settings.json")
 
     # Referenced scripts must exist.
-    referenced = {
-        ".claude/hooks/guard-corpus-commit-hook.sh": KIT_ROOT / ".claude" / "hooks" / "guard-corpus-commit-hook.sh",
-        ".claude/hooks/guard-corpus-commit.sh": KIT_ROOT / ".claude" / "hooks" / "guard-corpus-commit.sh",
-        "scripts/overdue.sh": KIT_ROOT / "scripts" / "overdue.sh",
-    }
-    for rel, path in referenced.items():
-        if not path.is_file():
-            problems.append(f"referenced script missing: {rel}")
+    referenced = {}
+    if pretool_uses_py:
+        referenced["scripts/guard_corpus_commit.py"] = KIT_ROOT / "scripts" / "guard_corpus_commit.py"
+    if pretool_uses_sh:
+        referenced[".claude/hooks/guard-corpus-commit-hook.sh"] = (
+            KIT_ROOT / ".claude" / "hooks" / "guard-corpus-commit-hook.sh"
+        )
+        referenced[".claude/hooks/guard-corpus-commit.sh"] = (
+            KIT_ROOT / ".claude" / "hooks" / "guard-corpus-commit.sh"
+        )
+    if session_uses_py:
+        referenced["scripts/overdue.py"] = KIT_ROOT / "scripts" / "overdue.py"
+    if session_uses_sh:
+        referenced["scripts/overdue.sh"] = KIT_ROOT / "scripts" / "overdue.sh"
 
     # Pre-commit fallback config must reference the same guard.
     precommit_cfg = KIT_ROOT / ".pre-commit-config.yaml"
     if not precommit_cfg.is_file():
         problems.append(".pre-commit-config.yaml fallback is missing")
-    elif "guard-corpus-commit.sh" not in precommit_cfg.read_text(encoding="utf-8-sig"):
-        problems.append(".pre-commit-config.yaml does not reference the guard")
+    else:
+        cfg_text = precommit_cfg.read_text(encoding="utf-8-sig")
+        has_py_guard = "guard_corpus_commit.py" in cfg_text
+        has_sh_guard = "guard-corpus-commit.sh" in cfg_text
+        if not (has_py_guard or has_sh_guard):
+            problems.append(".pre-commit-config.yaml does not reference the guard")
+        else:
+            if has_py_guard:
+                referenced["scripts/guard_corpus_commit.py"] = (
+                    KIT_ROOT / "scripts" / "guard_corpus_commit.py"
+                )
+            if has_sh_guard:
+                referenced[".claude/hooks/guard-corpus-commit.sh"] = (
+                    KIT_ROOT / ".claude" / "hooks" / "guard-corpus-commit.sh"
+                )
+
+    for rel, path in referenced.items():
+        if not path.is_file():
+            problems.append(f"referenced script missing: {rel}")
 
     if problems:
         r.passed = False

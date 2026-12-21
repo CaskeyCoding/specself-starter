@@ -154,6 +154,7 @@ specself-starter/
 │   └── tone.md          How the agent challenges without lecturing
 ├── personas/            Lenses the agent adopts to interview and challenge you
 ├── templates/           One template per artifact: principle, goal, project, …
+├── scripts/             Zero-dependency Python tools (validate, coherence, doctor, privacy hooks, mcp-config)
 ├── .claude/             Claude Code extras: persona subagents, /commands, hooks
 └── your-life/           YOUR content — gitignored; structure committed
 ```
@@ -164,8 +165,54 @@ The kit is plain markdown. `AGENTS.md` is the agent-neutral contract — point a
 capable agent at it. If you use **Claude Code**, the `.claude/` directory adds
 accelerators: each persona becomes a subagent, each cadence tier becomes a skill
 (`/foundation`, `/daily`, `/weekly`, `/monthly`, `/quarterly`, `/annual`) with
-`/capture` and `/coherence-check` as helpers, plus a SessionStart nudge and a
-privacy guard that blocks committing your corpus or secrets.
+`/capture` and `/coherence-check` as helpers, plus cross-platform Python hooks
+for the SessionStart overdue nudge and the privacy guard that blocks committing
+your corpus or secrets (no Git Bash required on Windows).
+
+## Connect your corpus via MCP (`specself-local`)
+
+To expose a deliberate, **read-only** slice of your `your-life/` markdown to any
+MCP-capable AI client (Claude Code, Claude Desktop, Codex, Cursor, etc.) without
+pasting files manually, pair this kit with
+[**`specself-local`**](https://github.com/CaskeyCoding/specself-local).
+
+The two repositories have a clear boundary so there is no CLI namespace collision:
+
+- **`specself-starter` (this repo)** is the plain-markdown life OS kit, method,
+  templates, steering, personas, and standalone `scripts/*.py` helpers. It does
+  not install a `specself` CLI package.
+- **`specself-local`** owns the `specself` CLI (`specself init`, `specself doctor`,
+  `specself mcp`) and runs a zero-dependency local stdio MCP server that serves
+  only the files you explicitly allowlist from `your-life/`. No MCP tool can edit
+  your corpus, expand your allowlist, or read `your-life/.sensitive/`.
+
+Use `scripts/mcp-config.py` (stdlib-only Python 3.11+) to generate a policy
+manifest or ready-to-paste client config pointing at `your-life/`:
+
+```bash
+# Write a v1 policy manifest and print a 1-line Claude Code registration command
+python scripts/mcp-config.py --target claude-code --corpus your-life --write-policy specself-policy.json
+
+# Or generate Claude Desktop / generic MCP JSON or Codex TOML directly
+python scripts/mcp-config.py --target claude-desktop --corpus your-life --include-journal
+python scripts/mcp-config.py --target codex --corpus your-life --policy-file specself-policy.json
+```
+
+Or register `specself-local` directly in Claude Code with either a `--policy-file`
+or explicit `--allow` flags targeting `your-life/`:
+
+```bash
+# Using a policy manifest
+claude mcp add --transport stdio specself -- uvx --from specself-local specself mcp /path/to/specself-starter/your-life --policy-file /path/to/specself-policy.json
+
+# Or passing explicit selectors and a rolling 14-day journal window
+claude mcp add --transport stdio specself -- uvx --from specself-local specself mcp /path/to/specself-starter/your-life --allow vision.md --allow principles/core/pause-before-commit.md --allow journal/2026-10-10.md --journal-days 14
+```
+
+See [`GETTING-STARTED.md`](GETTING-STARTED.md#4-local-read-only-mcp-server-specself-local)
+for full client snippets (Claude Code, Claude Desktop, Codex, and generic MCP JSON).
+As with any hosted assistant, your MCP client may send selected content to its
+model provider — select only what you intend to share.
 
 ## The hosted companion (optional)
 
