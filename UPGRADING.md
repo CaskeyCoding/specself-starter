@@ -14,8 +14,9 @@ written, ever. The upgrade only ever touches the kit's *structure*: `templates/`
 `.gitignore`, `.pre-commit-config.yaml`, and the top-level docs. This includes the
 validator, schema contract, CI, and privacy configuration. Your principles,
 journal, goals, and reviews are out of scope by construction (the
-[`upgrade-diff` script](.claude/skills/upgrade/upgrade-diff.sh) hard-excludes
-`your-life/`). Git's default ignore rules and the active commit guard are
+[`upgrade_diff.py` script](scripts/upgrade_diff.py) hard-excludes
+`your-life/` — `.claude/skills/upgrade/upgrade-diff.sh` remains as a thin POSIX
+wrapper). Git's default ignore rules and the active commit guard are
 separate protections. See [the privacy guide](steering/privacy.md) for the
 structure exceptions, hook setup, and private opt-in.
 
@@ -32,12 +33,16 @@ git fetch upstream
 
 In Claude Code, invoke the **`/upgrade`** skill: it reads `CHANGELOG.md` for the
 *why*, runs the diff, and proposes each change for you to accept or skip (it applies
-nothing on its own). Or run the diff yourself:
+nothing on its own). Or run the cross-platform Python diff yourself (works natively
+on Windows, macOS, and Linux with no Git Bash required):
 
 ```bash
 git fetch upstream
-bash .claude/skills/upgrade/upgrade-diff.sh upstream/main
+python scripts/upgrade_diff.py upstream/main
 ```
+
+On POSIX shells, `bash .claude/skills/upgrade/upgrade-diff.sh upstream/main`
+delegates to the same Python script.
 
 It is a **dry run**: it writes nothing. It compares the common ancestor of `HEAD`
 and `upstream/main` (their Git merge base) with upstream, so edits made only in your
@@ -50,14 +55,15 @@ It then prints the commands to apply each file *you* choose. Read
 
 ## Worked dry-run (a fixture fork)
 
-The regression fixture in `scripts/test_upgrade_diff.sh` creates a fork that drops
+The regression fixtures in `scripts/test_upgrade_diff.py` (cross-platform) and
+`scripts/test_upgrade_diff.sh` (POSIX wrapper) create a fork that drops
 the `Tensions` section from `templates/principle.md`. Upstream adds a comment line
 to each of `scripts/validate.py` and `.pre-commit-config.yaml`. Both sides also
 change the same synthetic `your-life/principles/honesty.md` file. The script prints
 this actual dry-run output from that fixture:
 
 ```text
-$ bash .claude/skills/upgrade/upgrade-diff.sh upstream/main
+$ python scripts/upgrade_diff.py upstream/main
 SpecSelf upgrade: upstream structure changes since merge base with upstream/main
 (your-life/ corpus is never compared or touched)
 

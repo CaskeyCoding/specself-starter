@@ -50,6 +50,8 @@ done
 mkdir -p "$UPSTREAM_REPO/.claude/skills/upgrade" "$UPSTREAM_REPO/your-life/principles"
 cp "$KIT_ROOT/.claude/skills/upgrade/upgrade-diff.sh" \
   "$UPSTREAM_REPO/.claude/skills/upgrade/upgrade-diff.sh"
+cp "$KIT_ROOT/scripts/upgrade_diff.py" \
+  "$UPSTREAM_REPO/scripts/upgrade_diff.py"
 printf '# Principle\n\n## Tensions\n' > "$UPSTREAM_REPO/templates/principle.md"
 printf '# synthetic validator fixture\n' > "$UPSTREAM_REPO/scripts/validate.py"
 printf 'repos: []\n' > "$UPSTREAM_REPO/.pre-commit-config.yaml"

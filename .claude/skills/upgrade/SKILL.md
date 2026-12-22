@@ -17,9 +17,12 @@ that is the human's corpus, not kit structure (`steering/privacy.md`).
    missing, tell the human the one-time setup and stop until they run it:
    `git remote add upstream <starter-url> && git fetch upstream`. Otherwise
    `git fetch upstream` to refresh.
-2. **Diff structure only.** Run the bundled script — it is the deterministic, corpus-safe
-   diff (it hard-excludes `your-life/`):
-   `bash .claude/skills/upgrade/upgrade-diff.sh upstream/main`
+2. **Diff structure only.** Run the cross-platform Python script — it is the
+   deterministic, corpus-safe diff (it hard-excludes `your-life/` and works
+   natively on Windows, macOS, and Linux without Git Bash):
+   `python scripts/upgrade_diff.py upstream/main`
+   (`.claude/skills/upgrade/upgrade-diff.sh` remains as a thin POSIX wrapper
+   for macOS/Linux shells.)
    Do not hand-roll a `git diff` that could include `your-life/`; use the script.
 3. **Read CHANGELOG.md** for the upstream releases between the human's version and
    `upstream/main`, so each file change has a *why*, not just a diff.
