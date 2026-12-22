@@ -61,7 +61,7 @@ FLAT_HORIZONS = frozenset({"goals", "areas", "projects", "habits", "journal"})
 SINGLETONS = frozenset({"vision.md", "aspirational.md"})
 VALID_LAYOUTS = ("auto", "flat", "starter")
 VALID_TARGETS = ("policy", "claude-code", "claude-desktop", "codex", "generic")
-VALID_LAUNCHERS = ("uvx", "specself")
+VALID_LAUNCHERS = ("specself", "uvx")
 
 _SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*$", re.ASCII)
 _DEVICE_RE = re.compile(r"^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$", re.ASCII)
@@ -292,7 +292,7 @@ def build_policy_manifest(
 def build_mcp_command(
     mcp_root: Path,
     *,
-    launcher: str = "uvx",
+    launcher: str = "specself",
     specself_bin: str | None = None,
     policy_file: Path | None = None,
     selectors: Sequence[str] = (),
@@ -304,12 +304,12 @@ def build_mcp_command(
     if specself_bin:
         command = specself_bin.replace("\\", "/")
         args: list[str] = ["mcp", mcp_root.as_posix()]
-    elif launcher == "specself":
-        command = "specself"
-        args = ["mcp", mcp_root.as_posix()]
-    else:
+    elif launcher == "uvx":
         command = "uvx"
         args = ["--from", "specself-local", "specself", "mcp", mcp_root.as_posix()]
+    else:
+        command = "specself"
+        args = ["mcp", mcp_root.as_posix()]
 
     if policy_file is not None:
         args.extend(["--policy-file", policy_file.resolve().as_posix()])
@@ -465,8 +465,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--launcher",
         choices=VALID_LAUNCHERS,
-        default="uvx",
-        help="How the MCP client invokes specself-local: uvx (default) or specself.",
+        default="specself",
+        help=(
+            "How the MCP client invokes specself-local: specself (default, using "
+            "the installed specself executable from GitHub Release v0.3.0) or "
+            "uvx (explicit opt-in)."
+        ),
     )
     parser.add_argument(
         "--specself-bin",

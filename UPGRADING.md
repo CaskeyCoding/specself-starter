@@ -94,6 +94,20 @@ it: the path allowlist excludes it from the comparison.
 - **A file changed upstream that you also edited to taste** →
   `git difftool upstream/main -- <path>` and merge by hand. **Your edits win**; fold
   in the upstream improvement you actually want.
+- **A structure file removed or renamed away upstream** → the script lists it in a
+  separate `Upstream removed or renamed away these structure files` section. If you
+  locally modified a retired path since the merge base, the script emits a
+  `WARNING (local edits on retired paths)` so you can review and migrate your edits
+  first. Once reviewed (or if untouched), remove the stale path with
+  `git rm -- <path>` (for example, when upstream moved `personas/_template.md` to
+  `templates/persona-template.md`, removing the old file keeps
+  `scripts/check_personas.py` clean). **Never** run `git rm` on anything under
+  `your-life/`.
+- **`.gitignore` on a private-mode fork (`.specself-allow-corpus` present)** →
+  taking upstream's `.gitignore` resets ignore rules back to public mode (hiding
+  untracked `your-life/` files from `git status`, without deleting them). The diff
+  script emits a warning when this applies; immediately re-run
+  `python scripts/set_privacy_mode.py --private` after applying `.gitignore`.
 - **A change you don't want** → skip it. Divergence is allowed; the kit is a starting
   point, not a dependency.
 

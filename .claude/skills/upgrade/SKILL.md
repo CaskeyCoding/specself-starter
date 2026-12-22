@@ -26,13 +26,26 @@ that is the human's corpus, not kit structure (`steering/privacy.md`).
    Do not hand-roll a `git diff` that could include `your-life/`; use the script.
 3. **Read CHANGELOG.md** for the upstream releases between the human's version and
    `upstream/main`, so each file change has a *why*, not just a diff.
-4. **Propose, ranked.** For each changed structure file, present: what changed, why
-   (from CHANGELOG), and whether the human likely diverged on it (their edits should
-   win). Rank by value: new/renamed skills and steering fixes first, cosmetic last.
-   Recommend one of `take upstream` / `merge by hand` / `skip — you diverged here`.
+4. **Propose, ranked.** For each changed, added, or removed/renamed-away
+   structure file, present: what changed, why (from CHANGELOG), and whether the
+   human likely diverged on it (their edits should win). Rank by value:
+   new/renamed skills and steering fixes first, cosmetic last. Recommend one of
+   `take upstream` / `merge by hand` / `remove old path` (for upstream deletions
+   or renames like `personas/_template.md` -> `templates/persona-template.md`) /
+   `skip — you diverged here`.
 5. **Apply only what the human accepts**, one file at a time, with the commands the
-   script prints (`git checkout upstream/main -- <path>` or a hand-merge). Make no
-   change they did not confirm. Touch nothing under `your-life/`.
+   script prints (`git checkout upstream/main -- <path>`, a hand-merge, or
+   `git rm -- <path>` for confirmed removed/renamed-away structure files). Make no
+   change they did not confirm. Touch or delete nothing under `your-life/`.
+   - **Local edits on retired paths:** if the script warns that a removed or
+     renamed-away structure file has local edits since the merge base, review
+     and migrate those edits (for example, into the renamed destination) before
+     confirming `git rm -- <path>`.
+   - **Private-mode `.gitignore` check:** if `.specself-allow-corpus` exists and
+     the human applies an upstream `.gitignore` update, remind them to run
+     `python scripts/set_privacy_mode.py --private` right afterward so
+     private-mode ignore rules are restored (upstream's `.gitignore` defaults to
+     public mode and hides untracked `your-life/` files from `git status`).
 6. **Record the upgrade.** After applying, suggest the human note which CHANGELOG
    version they're now on (a line in their own notes or a fork CHANGELOG entry).
 

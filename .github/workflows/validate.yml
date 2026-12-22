@@ -42,6 +42,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-python@v5
         with:
@@ -197,6 +199,7 @@ jobs:
               check=True,
           )
           assert "specself" in cc_proc.stdout, "Expected specself command in claude-code output"
+          assert "uvx" not in cc_proc.stdout, "Default claude-code output must not assume bare uvx"
           print(
               f"MCP config smoke check passed ({len(policy['allow'])} allowed paths)."
           )

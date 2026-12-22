@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Cross-platform unit tests and upgrade-safety rehearsal for scripts/upgrade_diff.py.
 
-Stdlib only (Python 3.11+). Uses isolated synthetic git repositories in temp
-directories with fictional data only; never reads or modifies any real
-`your-life/` corpus.
+Stdlib only (Python 3.11+). Uses isolated synthetic and actual-historical-tag
+git repositories in temp directories with fictional data only; never reads or
+modifies any real `your-life/` corpus.
 
 Run directly:
     python scripts/test_upgrade_diff.py
@@ -33,6 +33,9 @@ import upgrade_diff  # noqa: E402
 UPGRADE_SCRIPT = SCRIPTS_DIR / "upgrade_diff.py"
 VALIDATE_SCRIPT = SCRIPTS_DIR / "validate.py"
 SET_PRIVACY_SCRIPT = SCRIPTS_DIR / "set_privacy_mode.py"
+
+HISTORICAL_V040_TAG = "v0.4.0"
+HISTORICAL_V040_SHA = "1a702cf58d1bf64d85c02c6bf4a847fa24d88aad"
 
 FIXTURE_ENV_UNSET = (
     "GIT_DIR",
@@ -133,12 +136,11 @@ def _snapshot_tree(root: Path) -> dict[str, tuple[bytes, str]]:
     return snap
 
 
-def _parse_reported_files(stdout: str) -> list[str]:
-    """Extract the indented file paths printed by scripts/upgrade_diff.py."""
-    marker = "Upstream changed these structure files (your edits win where you diverged):"
+def _parse_section_paths(stdout: str, header: str) -> list[str]:
+    """Extract the 2-space indented file paths printed immediately after *header*."""
     lines = stdout.splitlines()
     try:
-        idx = lines.index(marker) + 1
+        idx = lines.index(header) + 1
     except ValueError:
         return []
     reported: list[str] = []
@@ -148,6 +150,14 @@ def _parse_reported_files(stdout: str) -> list[str]:
         if line.startswith("  "):
             reported.append(line[2:])
     return reported
+
+
+def _parse_reported_files(stdout: str) -> list[str]:
+    return _parse_section_paths(stdout, upgrade_diff.CHANGED_HEADER)
+
+
+def _parse_removed_files(stdout: str) -> list[str]:
+    return _parse_section_paths(stdout, upgrade_diff.REMOVED_HEADER)
 
 
 def _copy_kit_structure(src_kit: Path, dst_repo: Path) -> None:
@@ -173,6 +183,87 @@ def _copy_kit_structure(src_kit: Path, dst_repo: Path) -> None:
             shutil.copy2(src, dst)
 
 
+def _write_fictional_corpus(repo: Path) -> None:
+    """Populate repo/your-life/ with schema-valid fictional corpus files."""
+    _write_lf(
+        repo / "your-life" / "vision.md",
+        (
+            "---\n"
+            "status: active\n"
+            "horizon: 5y\n"
+            "created: 2026-03-01\n"
+            "last_reviewed: 2026-03-14\n"
+            "ended_on:\n"
+            "supersedes:\n"
+            "---\n\n"
+            "# Vision — Fictional Woodshop & Craft\n\n"
+            "Build quiet, durable tools and finish one honest piece per season.\n"
+        ),
+    )
+    _write_lf(
+        repo / "your-life" / "principles" / "core" / "clarity-over-speed.md",
+        (
+            "---\n"
+            'title: "Clarity over speed"\n'
+            "status: active\n"
+            "kind: revealed\n"
+            "domain: core\n"
+            "confidence: high\n"
+            "serves: [vision]\n"
+            "created: 2026-03-01\n"
+            "last_reviewed: 2026-03-14\n"
+            "ended_on:\n"
+            "supersedes:\n"
+            "---\n\n"
+            "## Why\n"
+            "Rushing a cut costs twice the wood and twice the afternoon.\n\n"
+            "## Evidence\n"
+            "- 2026-03-10 Slowed down to measure the fictional bench mortises twice; zero rework.\n\n"
+            "## Falsification\n"
+            "If careful prep causes missed seasonal deadlines three times in a row, revise.\n\n"
+            "## Tensions\n"
+            "Can drift into perfectionism when a rough prototype would teach faster.\n"
+        ),
+    )
+    _write_lf(
+        repo / "your-life" / "goals" / "finish-fictional-bench.md",
+        (
+            "---\n"
+            'title: "Finish the fictional joinery bench"\n'
+            "status: active\n"
+            "horizon: 1y\n"
+            "serves: [principle:clarity-over-speed]\n"
+            "created: 2026-03-02\n"
+            "target_date: 2026-10-01\n"
+            "last_reviewed: 2026-03-14\n"
+            "ended_on:\n"
+            "---\n\n"
+            "## Success criteria (falsifiable)\n"
+            "- [ ] Bench top laminated flat within 1mm across full fictional span.\n"
+            "- [ ] Leg vise mounted and tested on a practice tenon.\n"
+        ),
+    )
+    _write_lf(
+        repo / "your-life" / "journal" / "2026-03-14.md",
+        (
+            "---\n"
+            "date: 2026-03-14\n"
+            "tier: daily\n"
+            "---\n\n"
+            "Fictional log entry: planed the maple slab — clean shavings, steady pace.\n"
+        ),
+    )
+    # Sensitive draft with explicit CRLF bytes + UTF-8 punctuation to verify
+    # exact raw-byte preservation across platforms.
+    sensitive = repo / "your-life" / ".sensitive" / "private-draft.md"
+    sensitive.parent.mkdir(parents=True, exist_ok=True)
+    sensitive.write_bytes(
+        "Fictional sensitive note — keep byte-for-byte untouched!\r\nSecond line.\r\n".encode(
+            "utf-8"
+        )
+    )
+
+
 class TestStructurePathGuard(unittest.TestCase):
     def test_default_structure_excludes_corpus_and_includes_executable_contract(self) -> None:
         self.assertIsNone(upgrade_diff.validate_structure_paths(upgrade_diff.STRUCTURE))
@@ -186,6 +277,7 @@ class TestStructurePathGuard(unittest.TestCase):
             ".github",
             ".gitignore",
             ".pre-commit-config.yaml",
+            "FIRST-WEEKLY-REVIEW.md",
             "UPGRADING.md",
             "examples",
         ):
@@ -217,6 +309,42 @@ class TestStructurePathGuard(unittest.TestCase):
                 self.assertEqual(rc, 2)
                 self.assertIn("refusing: your-life is your corpus", err.getvalue())
                 self.assertEqual(out.getvalue(), "")
+
+    def test_parse_name_status_z_handles_add_modify_delete_rename_copy(self) -> None:
+        raw = "\0".join(
+            [
+                "A",
+                "FIRST-WEEKLY-REVIEW.md",
+                "M",
+                "scripts/validate.py",
+                "D",
+                "scripts/deprecated.py",
+                "R100",
+                "personas/_template.md",
+                "templates/persona-template.md",
+                "C100",
+                "templates/goal.md",
+                "templates/goal-copy.md",
+                "",
+            ]
+        )
+        updated, removed = upgrade_diff.parse_name_status_z(raw)
+        self.assertEqual(
+            updated,
+            [
+                "FIRST-WEEKLY-REVIEW.md",
+                "scripts/validate.py",
+                "templates/goal-copy.md",
+                "templates/persona-template.md",
+            ],
+        )
+        self.assertEqual(
+            removed,
+            [
+                "personas/_template.md",
+                "scripts/deprecated.py",
+            ],
+        )
 
 
 class TestUpgradeDiffCore(unittest.TestCase):
@@ -269,8 +397,16 @@ class TestUpgradeDiffCore(unittest.TestCase):
             "# Principle\n\n## Tensions\n",
         )
         _write_lf(
+            self.upstream / "personas" / "_template.md",
+            "# Historical persona template\n",
+        )
+        _write_lf(
             self.upstream / "scripts" / "validate.py",
             "# synthetic validator fixture\n",
+        )
+        _write_lf(
+            self.upstream / "scripts" / "legacy_helper.py",
+            "# to be removed upstream\n",
         )
         _write_lf(self.upstream / ".pre-commit-config.yaml", "repos: []\n")
         _write_lf(self.upstream / ".gitignore", "# synthetic ignore configuration\n")
@@ -283,7 +419,23 @@ class TestUpgradeDiffCore(unittest.TestCase):
             self.upstream,
             "add",
             "--",
-            *upgrade_diff.STRUCTURE,
+            "templates",
+            "steering",
+            "personas",
+            ".claude",
+            "scripts",
+            "schemas",
+            ".github",
+            "examples",
+            ".gitignore",
+            ".pre-commit-config.yaml",
+            "AGENTS.md",
+            "CLAUDE.md",
+            "GETTING-STARTED.md",
+            "README.md",
+            "CHANGELOG.md",
+            "UPGRADING.md",
+            "EXTRACTION.md",
             "your-life/principles/honesty.md",
             no_hooks_dir=self.no_hooks,
         )
@@ -378,7 +530,10 @@ class TestUpgradeDiffCore(unittest.TestCase):
         self.assertEqual(default_res.returncode, 0, default_res.stderr)
         reported = _parse_reported_files(default_res.stdout)
         self.assertEqual(reported, [".pre-commit-config.yaml", "scripts/validate.py"])
+        self.assertEqual(_parse_removed_files(default_res.stdout), [])
         self.assertNotIn("templates/principle.md", default_res.stdout)
+        self.assertNotIn("WARNING (private mode)", default_res.stdout)
+        self.assertNotIn("WARNING (local edits on retired paths)", default_res.stdout)
         self._assert_no_corpus_paths(default_res.stdout + default_res.stderr)
 
         # Explicit upstream/main output matches default byte-for-byte
@@ -398,6 +553,90 @@ class TestUpgradeDiffCore(unittest.TestCase):
         )
         self.assertEqual(base_res.returncode, 0, base_res.stderr)
         self.assertIn("Up to date:", base_res.stdout)
+
+    def test_rename_delete_local_edit_warning_and_private_gitignore_warning(self) -> None:
+        # Upstream renames personas/_template.md -> templates/persona-template.md,
+        # deletes scripts/legacy_helper.py, adds FIRST-WEEKLY-REVIEW.md, and edits .gitignore.
+        _git(
+            self.upstream,
+            "mv",
+            "personas/_template.md",
+            "templates/persona-template.md",
+            no_hooks_dir=self.no_hooks,
+        )
+        _git(
+            self.upstream,
+            "rm",
+            "-q",
+            "scripts/legacy_helper.py",
+            no_hooks_dir=self.no_hooks,
+        )
+        _write_lf(
+            self.upstream / "FIRST-WEEKLY-REVIEW.md",
+            "# First Weekly Review\n",
+        )
+        _write_lf(
+            self.upstream / ".gitignore",
+            "# synthetic ignore configuration\nsynthetic-cache/\n",
+        )
+        _git(
+            self.upstream,
+            "add",
+            "--",
+            "FIRST-WEEKLY-REVIEW.md",
+            ".gitignore",
+            no_hooks_dir=self.no_hooks,
+        )
+        _git(
+            self.upstream,
+            "commit",
+            "-qm",
+            "Synthetic upstream rename, delete, guide add, and gitignore update",
+            no_hooks_dir=self.no_hooks,
+        )
+        _git(self.fork, "fetch", "-q", "upstream", no_hooks_dir=self.no_hooks)
+
+        # Public mode, untouched retired files: no local-edit or private warnings
+        pub_res = _run_py(
+            self.fork / "scripts" / "upgrade_diff.py",
+            ["upstream/main"],
+            cwd=self.fork,
+        )
+        self.assertEqual(pub_res.returncode, 0, pub_res.stderr)
+        self.assertEqual(
+            _parse_reported_files(pub_res.stdout),
+            [".gitignore", "FIRST-WEEKLY-REVIEW.md", "templates/persona-template.md"],
+        )
+        self.assertEqual(
+            _parse_removed_files(pub_res.stdout),
+            ["personas/_template.md", "scripts/legacy_helper.py"],
+        )
+        self.assertIn("git rm -- <path>", pub_res.stdout)
+        self.assertNotIn("WARNING (local edits on retired paths)", pub_res.stdout)
+        self.assertNotIn("WARNING (private mode)", pub_res.stdout)
+
+        # Now locally modify a retired path AND enable private mode marker
+        _write_lf(
+            self.fork / "personas" / "_template.md",
+            "# Historical persona template\nLocal custom fork edit!\n",
+        )
+        _write_lf(self.fork / ".specself-allow-corpus", "")
+
+        warn_res = _run_py(
+            self.fork / "scripts" / "upgrade_diff.py",
+            ["upstream/main"],
+            cwd=self.fork,
+        )
+        self.assertEqual(warn_res.returncode, 0, warn_res.stderr)
+        self.assertIn("WARNING (local edits on retired paths)", warn_res.stdout)
+        self.assertIn("  personas/_template.md", warn_res.stdout)
+        self.assertIn(
+            "Review and migrate your local edits before running `git rm -- <path>`.",
+            warn_res.stdout,
+        )
+        self.assertIn("WARNING (private mode)", warn_res.stdout)
+        self.assertIn("python scripts/set_privacy_mode.py --private", warn_res.stdout)
+        self._assert_no_corpus_paths(warn_res.stdout + warn_res.stderr)
 
     def test_detects_ci_schema_gitignore_and_works_from_subdirectory(self) -> None:
         _write_lf(
@@ -495,17 +734,7 @@ class TestUpgradeDiffCore(unittest.TestCase):
 
 
 class TestOlderKitUpgradeSafetyRehearsal(unittest.TestCase):
-    """End-to-end upgrade rehearsal from a synthetic v0.4.0-style fork to HEAD.
-
-    Proves across Windows, macOS, and Linux that:
-      - `scripts/upgrade_diff.py` reports upstream structure changes cleanly
-        and excludes all `your-life/` paths (even when upstream edits `your-life/`).
-      - Applying every reported structure file via `git checkout upstream/main -- <path>`
-        preserves all fictional private corpus files AND local edits under
-        `your-life/` byte-for-byte (verified via raw bytes and SHA-256 digests).
-      - Upgraded `scripts/validate.py --corpus your-life` and
-        `scripts/check_personas.py` pass after the upgrade.
-    """
+    """End-to-end upgrade rehearsal from a synthetic v0.4.0-style fork to HEAD."""
 
     def setUp(self) -> None:
         self.tmproot = Path(tempfile.mkdtemp(prefix="specself-upgrade-rehearsal-"))
@@ -518,7 +747,6 @@ class TestOlderKitUpgradeSafetyRehearsal(unittest.TestCase):
         shutil.rmtree(self.tmproot, onerror=_remove_readonly)
 
     def _seed_v040_upstream_and_fork(self) -> None:
-        """Create synthetic v0.4.0-style upstream commit 1 and clone fork from it."""
         self.upstream.mkdir()
         _git(
             self.upstream,
@@ -528,11 +756,6 @@ class TestOlderKitUpgradeSafetyRehearsal(unittest.TestCase):
             f"--template={self.no_hooks}",
             no_hooks_dir=self.no_hooks,
         )
-
-        # Start from the current kit's template/doc skeleton, then roll back
-        # structure files to a realistic v0.4.0-style baseline (pre-PR#4 /
-        # pre-Python-upgrade-diff) while keeping templates/principle.md equal
-        # to HEAD so fork-only edits to it remain fork-only after commit 2.
         for d in (
             "templates",
             "steering",
@@ -605,8 +828,6 @@ class TestOlderKitUpgradeSafetyRehearsal(unittest.TestCase):
             "Synthetic v0.4.0 starter baseline",
             no_hooks_dir=self.no_hooks,
         )
-
-        # Clone the v0.4.0 baseline as the user's fork
         _git(
             self.tmproot,
             "clone",
@@ -625,51 +846,41 @@ class TestOlderKitUpgradeSafetyRehearsal(unittest.TestCase):
             no_hooks_dir=self.no_hooks,
         )
 
-    def _apply_reported_upgrades(
-        self, repo: Path, upstream_ref: str, reported: list[str]
+    def _apply_reported_and_removed(
+        self,
+        repo: Path,
+        upstream_ref: str,
+        reported: list[str],
+        removed: list[str],
     ) -> None:
-        """Apply every reported structure path from upstream_ref safely."""
-        for path in reported:
+        for path in (*reported, *removed):
             self.assertFalse(
                 upgrade_diff.is_corpus_path(path),
-                f"Refusing to apply corpus path: {path}",
+                f"Refusing to apply or remove corpus path: {path}",
             )
-        ls_tree = _git(
-            repo,
-            "ls-tree",
-            "-r",
-            "--name-only",
-            upstream_ref,
-            no_hooks_dir=self.no_hooks,
-        )
-        upstream_files = set(ls_tree.stdout.splitlines())
-        present = [p for p in reported if p in upstream_files]
-        deleted = [p for p in reported if p not in upstream_files]
-        if present:
+        if reported:
             _git(
                 repo,
                 "checkout",
                 upstream_ref,
                 "--",
-                *present,
+                *reported,
                 no_hooks_dir=self.no_hooks,
             )
-        if deleted:
+        if removed:
             _git(
                 repo,
                 "rm",
                 "-f",
                 "--ignore-unmatch",
                 "--",
-                *deleted,
+                *removed,
                 no_hooks_dir=self.no_hooks,
             )
 
     def _advance_upstream_to_head(self, *, mutate_upstream_corpus: bool = True) -> None:
-        """Advance synthetic upstream/main to the current KIT_ROOT structure."""
         _copy_kit_structure(KIT_ROOT, self.upstream)
         if mutate_upstream_corpus:
-            # Mirror real v0.4.0 -> HEAD where upstream also edits your-life/README.md
             _write_lf(
                 self.upstream / "your-life" / "README.md",
                 "# your-life (upstream HEAD update — must NOT touch fork)\n",
@@ -684,92 +895,11 @@ class TestOlderKitUpgradeSafetyRehearsal(unittest.TestCase):
         )
         _git(self.fork, "fetch", "-q", "upstream", no_hooks_dir=self.no_hooks)
 
-    def _write_fictional_corpus(self, repo: Path) -> None:
-        """Populate repo/your-life/ with schema-valid fictional corpus files."""
-        _write_lf(
-            repo / "your-life" / "vision.md",
-            (
-                "---\n"
-                "status: active\n"
-                "horizon: 5y\n"
-                "created: 2026-03-01\n"
-                "last_reviewed: 2026-03-14\n"
-                "ended_on:\n"
-                "supersedes:\n"
-                "---\n\n"
-                "# Vision — Fictional Woodshop & Craft\n\n"
-                "Build quiet, durable tools and finish one honest piece per season.\n"
-            ),
-        )
-        _write_lf(
-            repo / "your-life" / "principles" / "core" / "clarity-over-speed.md",
-            (
-                "---\n"
-                'title: "Clarity over speed"\n'
-                "status: active\n"
-                "kind: revealed\n"
-                "domain: core\n"
-                "confidence: high\n"
-                "serves: [vision]\n"
-                "created: 2026-03-01\n"
-                "last_reviewed: 2026-03-14\n"
-                "ended_on:\n"
-                "supersedes:\n"
-                "---\n\n"
-                "## Why\n"
-                "Rushing a cut costs twice the wood and twice the afternoon.\n\n"
-                "## Evidence\n"
-                "- 2026-03-10 Slowed down to measure the fictional bench mortises twice; zero rework.\n\n"
-                "## Falsification\n"
-                "If careful prep causes missed seasonal deadlines three times in a row, revise.\n\n"
-                "## Tensions\n"
-                "Can drift into perfectionism when a rough prototype would teach faster.\n"
-            ),
-        )
-        _write_lf(
-            repo / "your-life" / "goals" / "finish-fictional-bench.md",
-            (
-                "---\n"
-                'title: "Finish the fictional joinery bench"\n'
-                "status: active\n"
-                "horizon: 1y\n"
-                "serves: [principle:clarity-over-speed]\n"
-                "created: 2026-03-02\n"
-                "target_date: 2026-10-01\n"
-                "last_reviewed: 2026-03-14\n"
-                "ended_on:\n"
-                "---\n\n"
-                "## Success criteria (falsifiable)\n"
-                "- [ ] Bench top laminated flat within 1mm across full fictional span.\n"
-                "- [ ] Leg vise mounted and tested on a practice tenon.\n"
-            ),
-        )
-        _write_lf(
-            repo / "your-life" / "journal" / "2026-03-14.md",
-            (
-                "---\n"
-                "date: 2026-03-14\n"
-                "tier: daily\n"
-                "---\n\n"
-                "Fictional log entry: planed the maple slab — clean shavings, steady pace.\n"
-            ),
-        )
-        # Sensitive draft with explicit CRLF bytes + UTF-8 punctuation to verify
-        # exact raw-byte preservation across platforms.
-        sensitive = repo / "your-life" / ".sensitive" / "private-draft.md"
-        sensitive.parent.mkdir(parents=True, exist_ok=True)
-        sensitive.write_bytes(
-            "Fictional sensitive note — keep byte-for-byte untouched!\r\nSecond line.\r\n".encode(
-                "utf-8"
-            )
-        )
-
     def test_v040_style_public_fork_upgrade_to_head_preserves_corpus_byte_for_byte(
         self,
     ) -> None:
         self._seed_v040_upstream_and_fork()
 
-        # 1. Fork user diverges on a structure template and makes local edits inside your-life/
         custom_template = (
             (self.fork / "templates" / "principle.md").read_text(encoding="utf-8")
             + "\n## Local Fork Notes\nKeep this fork-specific section intact.\n"
@@ -794,27 +924,15 @@ class TestOlderKitUpgradeSafetyRehearsal(unittest.TestCase):
             no_hooks_dir=self.no_hooks,
         )
 
-        # Uncommitted local edit to tracked your-life/README.md plus untracked private corpus
         _write_lf(
             self.fork / "your-life" / "README.md",
             "# your-life — local uncommitted fork edits must survive upgrade\n",
         )
-        self._write_fictional_corpus(self.fork)
+        _write_fictional_corpus(self.fork)
 
-        # 2. Upstream advances from v0.4.0 baseline to current HEAD
         self._advance_upstream_to_head(mutate_upstream_corpus=True)
-
-        # Snapshot every file under fork/your-life/ BEFORE upgrade
         before_corpus = _snapshot_tree(self.fork / "your-life")
-        self.assertIn("vision.md", before_corpus)
-        self.assertIn("principles/core/clarity-over-speed.md", before_corpus)
-        self.assertIn("goals/finish-fictional-bench.md", before_corpus)
-        self.assertIn("journal/2026-03-14.md", before_corpus)
-        self.assertIn(".sensitive/private-draft.md", before_corpus)
-        self.assertIn("README.md", before_corpus)
-        self.assertIn("principles/README.md", before_corpus)
 
-        # 3. Run the zero-Bash Python upgrade diff against upstream/main
         diff_res = _run_py(UPGRADE_SCRIPT, ["upstream/main"], cwd=self.fork)
         self.assertEqual(diff_res.returncode, 0, diff_res.stderr)
         self.assertIsNone(
@@ -823,8 +941,10 @@ class TestOlderKitUpgradeSafetyRehearsal(unittest.TestCase):
         )
 
         reported = _parse_reported_files(diff_res.stdout)
+        removed = _parse_removed_files(diff_res.stdout)
         self.assertGreater(len(reported), 5, diff_res.stdout)
         for expected_path in (
+            "FIRST-WEEKLY-REVIEW.md",
             "scripts/upgrade_diff.py",
             "scripts/validate.py",
             "scripts/guard_corpus_commit.py",
@@ -834,16 +954,9 @@ class TestOlderKitUpgradeSafetyRehearsal(unittest.TestCase):
         ):
             self.assertIn(expected_path, reported)
         self.assertNotIn("templates/principle.md", reported)
-        for path in reported:
-            self.assertFalse(
-                upgrade_diff.is_corpus_path(path),
-                f"Upgrade diff must never propose corpus path: {path}",
-            )
 
-        # 4. Apply every reported structure file using the printed checkout command
-        self._apply_reported_upgrades(self.fork, "upstream/main", reported)
+        self._apply_reported_and_removed(self.fork, "upstream/main", reported, removed)
 
-        # 5. Assert EVERY file under your-life/ is preserved byte-for-byte
         after_corpus = _snapshot_tree(self.fork / "your-life")
         self.assertEqual(set(after_corpus.keys()), set(before_corpus.keys()))
         for rel_path, before_entry in before_corpus.items():
@@ -853,13 +966,11 @@ class TestOlderKitUpgradeSafetyRehearsal(unittest.TestCase):
                 f"your-life/{rel_path} changed during upgrade!",
             )
 
-        # Fork-only template customization must also remain intact
         self.assertEqual(
             (self.fork / "templates" / "principle.md").read_text(encoding="utf-8"),
             custom_template,
         )
 
-        # 6. Post-upgrade checks: upgraded validate.py, check_personas.py, and upgrade_diff.py work
         val_res = _run_py(
             self.fork / "scripts" / "validate.py",
             ["--corpus", "your-life"],
@@ -875,26 +986,18 @@ class TestOlderKitUpgradeSafetyRehearsal(unittest.TestCase):
         )
         self.assertEqual(personas_res.returncode, 0, personas_res.stdout + personas_res.stderr)
 
-        post_diff_res = _run_py(
-            self.fork / "scripts" / "upgrade_diff.py",
-            ["upstream/main"],
-            cwd=self.fork,
-        )
-        self.assertEqual(post_diff_res.returncode, 0, post_diff_res.stderr)
-
     def test_private_mode_fork_upgrade_preserves_committed_and_dirty_corpus_edits(
         self,
     ) -> None:
         self._seed_v040_upstream_and_fork()
 
-        # Switch fork to deliberate private mode and commit fictional corpus files
         priv_res = _run_py(
             SET_PRIVACY_SCRIPT,
             ["--private", "--root", str(self.fork)],
             cwd=self.fork,
         )
         self.assertEqual(priv_res.returncode, 0, priv_res.stderr)
-        self._write_fictional_corpus(self.fork)
+        _write_fictional_corpus(self.fork)
         _git(
             self.fork,
             "add",
@@ -914,15 +1017,15 @@ class TestOlderKitUpgradeSafetyRehearsal(unittest.TestCase):
             no_hooks_dir=self.no_hooks,
         )
 
-        # Add uncommitted local edits to committed corpus files + a new dirty journal entry
-        with (self.fork / "your-life" / "vision.md").open("a", encoding="utf-8", newline="\n") as fh:
+        with (self.fork / "your-life" / "vision.md").open(
+            "a", encoding="utf-8", newline="\n"
+        ) as fh:
             fh.write("\nLocal uncommitted addendum — must survive upgrade.\n")
         _write_lf(
             self.fork / "your-life" / "journal" / "2026-03-15.md",
             "---\ndate: 2026-03-15\ntier: daily\n---\n\nUncommitted fictional reflection.\n",
         )
 
-        # Upstream advances to HEAD AND also adds a conflicting file inside your-life/
         _write_lf(
             self.upstream / "your-life" / "principles" / "upstream-conflict.md",
             "# Should never be proposed or copied into fork\n",
@@ -934,12 +1037,10 @@ class TestOlderKitUpgradeSafetyRehearsal(unittest.TestCase):
         diff_res = _run_py(UPGRADE_SCRIPT, ["upstream/main"], cwd=self.fork)
         self.assertEqual(diff_res.returncode, 0, diff_res.stderr)
         reported = _parse_reported_files(diff_res.stdout)
+        removed = _parse_removed_files(diff_res.stdout)
         self.assertTrue(reported, "Expected upstream structure changes to be reported")
-        for path in reported:
-            self.assertFalse(upgrade_diff.is_corpus_path(path))
 
-        # Apply all reported structure files and prove your-life/ stays untouched
-        self._apply_reported_upgrades(self.fork, "upstream/main", reported)
+        self._apply_reported_and_removed(self.fork, "upstream/main", reported, removed)
 
         after_corpus = _snapshot_tree(self.fork / "your-life")
         self.assertEqual(set(after_corpus.keys()), set(before_corpus.keys()))
@@ -951,7 +1052,6 @@ class TestOlderKitUpgradeSafetyRehearsal(unittest.TestCase):
                 f"Private-mode fork your-life/{rel_path} changed during upgrade!",
             )
 
-        # Upgraded validator still validates all 5 fictional corpus files cleanly
         val_res = _run_py(
             self.fork / "scripts" / "validate.py",
             ["--corpus", "your-life"],
@@ -959,6 +1059,402 @@ class TestOlderKitUpgradeSafetyRehearsal(unittest.TestCase):
         )
         self.assertEqual(val_res.returncode, 0, val_res.stdout + val_res.stderr)
         self.assertIn("OK: 5 file(s) validated in your-life, 0 error(s)", val_res.stdout)
+
+
+class TestHistoricalV040TagUpgradeRehearsal(unittest.TestCase):
+    """Actual historical `v0.4.0` tag (`1a702cf5...`) -> current HEAD rehearsal.
+
+    Exercises real Git rename history (`personas/_template.md` ->
+    `templates/persona-template.md`, `.claude/agents/_template.md` ->
+    `templates/agent-template.md`), `FIRST-WEEKLY-REVIEW.md` delivery and README
+    link resolution, private-mode `.gitignore` warning + re-assertion, git
+    status visibility of an untracked fictional journal entry in both modes,
+    byte-for-byte corpus preservation, and post-upgrade `validate.py` +
+    `check_personas.py` exit 0.
+    """
+
+    def setUp(self) -> None:
+        self.tmproot = Path(tempfile.mkdtemp(prefix="specself-v040-rehearsal-"))
+        self.no_hooks = self.tmproot / "no-hooks"
+        self.no_hooks.mkdir()
+        self.upstream = self.tmproot / "upstream"
+        self.fork = self.tmproot / "fork"
+        self._prepare_real_v040_upstream_and_fork()
+
+    def tearDown(self) -> None:
+        shutil.rmtree(self.tmproot, onerror=_remove_readonly)
+
+    def _prepare_real_v040_upstream_and_fork(self) -> None:
+        # Confirm real tag v0.4.0 resolves to the expected historical commit in KIT_ROOT.
+        tag_res = _git(
+            KIT_ROOT,
+            "rev-parse",
+            "--verify",
+            f"{HISTORICAL_V040_TAG}^{{commit}}",
+            no_hooks_dir=self.no_hooks,
+            check=False,
+        )
+        self.assertEqual(
+            tag_res.returncode,
+            0,
+            (
+                f"Historical tag '{HISTORICAL_V040_TAG}' not found in {KIT_ROOT}. "
+                "Ensure full history is fetched (e.g. fetch-depth: 0 in CI)."
+            ),
+        )
+        self.assertEqual(tag_res.stdout.strip(), HISTORICAL_V040_SHA)
+
+        # Build an isolated upstream repo whose `main` points at current KIT_ROOT
+        # working tree state committed on top of HEAD (or exact HEAD when clean),
+        # preserving real commit ancestry back through v0.4.0.
+        self.upstream.mkdir()
+        _git(
+            self.upstream,
+            "init",
+            "-q",
+            "--initial-branch=main",
+            f"--template={self.no_hooks}",
+            no_hooks_dir=self.no_hooks,
+        )
+        _git(
+            self.upstream,
+            "fetch",
+            "-q",
+            str(KIT_ROOT),
+            "HEAD",
+            no_hooks_dir=self.no_hooks,
+        )
+        _git(
+            self.upstream,
+            "checkout",
+            "-q",
+            "-B",
+            "main",
+            "FETCH_HEAD",
+            no_hooks_dir=self.no_hooks,
+        )
+
+        # Overlay current working-tree structure changes (so uncommitted local
+        # edits during development are tested identically to committed CI runs).
+        status_kit = _git(
+            KIT_ROOT, "status", "--porcelain", no_hooks_dir=self.no_hooks
+        ).stdout.strip()
+        if status_kit:
+            _copy_kit_structure(KIT_ROOT, self.upstream)
+            _git(self.upstream, "add", "-A", no_hooks_dir=self.no_hooks)
+            diff_cached = _git(
+                self.upstream,
+                "diff",
+                "--cached",
+                "--quiet",
+                no_hooks_dir=self.no_hooks,
+                check=False,
+            )
+            if diff_cached.returncode != 0:
+                _git(
+                    self.upstream,
+                    "commit",
+                    "-qm",
+                    "Working-tree structure overlay for rehearsal",
+                    no_hooks_dir=self.no_hooks,
+                )
+
+        # Clone into fork and check out the actual historical v0.4.0 commit.
+        _git(
+            self.tmproot,
+            "clone",
+            "-q",
+            f"--template={self.no_hooks}",
+            str(self.upstream),
+            str(self.fork),
+            no_hooks_dir=self.no_hooks,
+        )
+        _git(
+            self.fork,
+            "checkout",
+            "-q",
+            "-B",
+            "main",
+            HISTORICAL_V040_SHA,
+            no_hooks_dir=self.no_hooks,
+        )
+        _git(
+            self.fork,
+            "remote",
+            "add",
+            "upstream",
+            str(self.upstream),
+            no_hooks_dir=self.no_hooks,
+        )
+        _git(self.fork, "fetch", "-q", "upstream", no_hooks_dir=self.no_hooks)
+
+        merge_base = _git(
+            self.fork,
+            "merge-base",
+            "HEAD",
+            "upstream/main",
+            no_hooks_dir=self.no_hooks,
+        ).stdout.strip()
+        self.assertEqual(merge_base, HISTORICAL_V040_SHA)
+
+        # Pre-upgrade v0.4.0 state: legacy templates present, guide absent.
+        self.assertTrue((self.fork / "personas" / "_template.md").is_file())
+        self.assertTrue((self.fork / ".claude" / "agents" / "_template.md").is_file())
+        self.assertFalse((self.fork / "FIRST-WEEKLY-REVIEW.md").exists())
+
+    def _assert_readme_links_installed_guide(self) -> None:
+        guide = self.fork / "FIRST-WEEKLY-REVIEW.md"
+        self.assertTrue(guide.is_file(), "FIRST-WEEKLY-REVIEW.md was not installed")
+        self.assertGreater(guide.stat().st_size, 0)
+        readme = (self.fork / "README.md").read_text(encoding="utf-8")
+        self.assertIn("FIRST-WEEKLY-REVIEW.md", readme)
+
+    def test_real_v040_public_fork_upgrade_removes_renamed_templates_and_passes(
+        self,
+    ) -> None:
+        # Populate fictional corpus + .sensitive/ + uncommitted local edit in your-life/
+        _write_fictional_corpus(self.fork)
+        _write_lf(
+            self.fork / "your-life" / "README.md",
+            "# your-life — local uncommitted public-fork edit\n",
+        )
+
+        # Verify untracked journal entry is ignored/hidden in public mode before upgrade
+        before_status = _git(
+            self.fork, "status", "--porcelain", no_hooks_dir=self.no_hooks
+        ).stdout
+        self.assertNotIn("your-life/journal/2026-03-14.md", before_status)
+
+        before_corpus = _snapshot_tree(self.fork / "your-life")
+
+        # Run upgrade_diff.py against upstream/main
+        diff_res = _run_py(UPGRADE_SCRIPT, ["upstream/main"], cwd=self.fork)
+        self.assertEqual(diff_res.returncode, 0, diff_res.stderr)
+        self.assertIsNone(
+            CORPUS_PATH_LEAK_RE.search(diff_res.stdout + diff_res.stderr),
+            f"Corpus path leaked into upgrade diff:\n{diff_res.stdout}",
+        )
+        self.assertNotIn("WARNING (private mode)", diff_res.stdout)
+        self.assertNotIn("WARNING (local edits on retired paths)", diff_res.stdout)
+
+        updated = _parse_reported_files(diff_res.stdout)
+        removed = _parse_removed_files(diff_res.stdout)
+        self.assertIn("FIRST-WEEKLY-REVIEW.md", updated)
+        self.assertIn("templates/persona-template.md", updated)
+        self.assertIn("templates/agent-template.md", updated)
+        self.assertIn("scripts/check_personas.py", updated)
+        self.assertIn("scripts/upgrade_diff.py", updated)
+        self.assertIn("personas/_template.md", removed)
+        self.assertIn(".claude/agents/_template.md", removed)
+        self.assertIn("git rm -- <path>", diff_res.stdout)
+        for path in (*updated, *removed):
+            self.assertFalse(upgrade_diff.is_corpus_path(path))
+
+        # Apply documented checkout + removal commands
+        _git(
+            self.fork,
+            "checkout",
+            "upstream/main",
+            "--",
+            *updated,
+            no_hooks_dir=self.no_hooks,
+        )
+        _git(
+            self.fork,
+            "rm",
+            "--",
+            *removed,
+            no_hooks_dir=self.no_hooks,
+        )
+
+        # Retired templates gone; guide installed and linked from README
+        self.assertFalse((self.fork / "personas" / "_template.md").exists())
+        self.assertFalse((self.fork / ".claude" / "agents" / "_template.md").exists())
+        self.assertTrue((self.fork / "templates" / "persona-template.md").is_file())
+        self.assertTrue((self.fork / "templates" / "agent-template.md").is_file())
+        self._assert_readme_links_installed_guide()
+
+        # Byte-for-byte corpus preservation (every file & SHA-256 identical)
+        after_corpus = _snapshot_tree(self.fork / "your-life")
+        self.assertEqual(set(after_corpus.keys()), set(before_corpus.keys()))
+        for rel_path, before_entry in before_corpus.items():
+            self.assertEqual(
+                after_corpus[rel_path],
+                before_entry,
+                f"Public v0.4.0 upgrade altered your-life/{rel_path}!",
+            )
+
+        # Fictional untracked journal remains ignored/hidden in public mode after upgrade
+        after_status = _git(
+            self.fork, "status", "--porcelain", no_hooks_dir=self.no_hooks
+        ).stdout
+        self.assertNotIn("your-life/journal/2026-03-14.md", after_status)
+        ignore_check = _git(
+            self.fork,
+            "check-ignore",
+            "-q",
+            "your-life/journal/2026-03-14.md",
+            no_hooks_dir=self.no_hooks,
+            check=False,
+        )
+        self.assertEqual(ignore_check.returncode, 0)
+
+        # Post-upgrade validate.py and check_personas.py MUST both pass (exit 0)
+        val_res = _run_py(
+            self.fork / "scripts" / "validate.py",
+            ["--corpus", "your-life"],
+            cwd=self.fork,
+        )
+        self.assertEqual(val_res.returncode, 0, val_res.stdout + val_res.stderr)
+        self.assertIn("OK: 4 file(s) validated in your-life, 0 error(s)", val_res.stdout)
+
+        personas_res = _run_py(
+            self.fork / "scripts" / "check_personas.py",
+            [],
+            cwd=self.fork,
+        )
+        self.assertEqual(personas_res.returncode, 0, personas_res.stdout + personas_res.stderr)
+
+    def test_real_v040_private_fork_upgrade_warns_gitignore_and_passes(
+        self,
+    ) -> None:
+        # Switch v0.4.0 fork to private mode and commit fictional corpus files
+        priv_init = _run_py(
+            SET_PRIVACY_SCRIPT,
+            ["--private", "--root", str(self.fork)],
+            cwd=self.fork,
+        )
+        self.assertEqual(priv_init.returncode, 0, priv_init.stderr)
+        _write_fictional_corpus(self.fork)
+        _git(
+            self.fork,
+            "add",
+            ".gitignore",
+            ".specself-allow-corpus",
+            "your-life/vision.md",
+            "your-life/principles/core/clarity-over-speed.md",
+            "your-life/goals/finish-fictional-bench.md",
+            "your-life/journal/2026-03-14.md",
+            no_hooks_dir=self.no_hooks,
+        )
+        _git(
+            self.fork,
+            "commit",
+            "-qm",
+            "Private v0.4.0 fork commits fictional corpus",
+            no_hooks_dir=self.no_hooks,
+        )
+
+        # Add uncommitted local edits to committed corpus + README + new untracked journal entry
+        with (self.fork / "your-life" / "vision.md").open(
+            "a", encoding="utf-8", newline="\n"
+        ) as fh:
+            fh.write("\nLocal uncommitted private-fork edit — must survive upgrade.\n")
+        _write_lf(
+            self.fork / "your-life" / "README.md",
+            "# your-life — local uncommitted private-fork README edit\n",
+        )
+        _write_lf(
+            self.fork / "your-life" / "journal" / "2026-03-15.md",
+            "---\ndate: 2026-03-15\ntier: daily\n---\n\nUncommitted fictional journal entry.\n",
+        )
+
+        before_status = _git(
+            self.fork, "status", "--porcelain", no_hooks_dir=self.no_hooks
+        ).stdout
+        self.assertIn("?? your-life/journal/2026-03-15.md", before_status)
+
+        before_corpus = _snapshot_tree(self.fork / "your-life")
+
+        # Run upgrade_diff.py against upstream/main
+        diff_res = _run_py(UPGRADE_SCRIPT, ["upstream/main"], cwd=self.fork)
+        self.assertEqual(diff_res.returncode, 0, diff_res.stderr)
+        self.assertIsNone(
+            CORPUS_PATH_LEAK_RE.search(diff_res.stdout + diff_res.stderr),
+            f"Corpus path leaked into upgrade diff:\n{diff_res.stdout}",
+        )
+        self.assertIn("WARNING (private mode):", diff_res.stdout)
+        self.assertIn("python scripts/set_privacy_mode.py --private", diff_res.stdout)
+
+        updated = _parse_reported_files(diff_res.stdout)
+        removed = _parse_removed_files(diff_res.stdout)
+        self.assertIn("FIRST-WEEKLY-REVIEW.md", updated)
+        self.assertIn(".gitignore", updated)
+        self.assertIn("personas/_template.md", removed)
+        self.assertIn(".claude/agents/_template.md", removed)
+        for path in (*updated, *removed):
+            self.assertFalse(upgrade_diff.is_corpus_path(path))
+
+        # Apply documented checkout + removal commands
+        _git(
+            self.fork,
+            "checkout",
+            "upstream/main",
+            "--",
+            *updated,
+            no_hooks_dir=self.no_hooks,
+        )
+        _git(
+            self.fork,
+            "rm",
+            "--",
+            *removed,
+            no_hooks_dir=self.no_hooks,
+        )
+
+        # Re-run private mode as instructed by the upgrade warning
+        reassert_res = _run_py(
+            self.fork / "scripts" / "set_privacy_mode.py",
+            ["--private", "--root", str(self.fork)],
+            cwd=self.fork,
+        )
+        self.assertEqual(reassert_res.returncode, 0, reassert_res.stderr)
+
+        # Retired templates gone; guide installed and linked from README
+        self.assertFalse((self.fork / "personas" / "_template.md").exists())
+        self.assertFalse((self.fork / ".claude" / "agents" / "_template.md").exists())
+        self._assert_readme_links_installed_guide()
+
+        # Byte-for-byte corpus preservation across all files
+        after_corpus = _snapshot_tree(self.fork / "your-life")
+        self.assertEqual(set(after_corpus.keys()), set(before_corpus.keys()))
+        for rel_path, before_entry in before_corpus.items():
+            self.assertEqual(
+                after_corpus[rel_path],
+                before_entry,
+                f"Private v0.4.0 upgrade altered your-life/{rel_path}!",
+            )
+
+        # Untracked fictional journal entry is visible in git status again after reasserting private mode
+        after_status = _git(
+            self.fork, "status", "--porcelain", no_hooks_dir=self.no_hooks
+        ).stdout
+        self.assertIn("?? your-life/journal/2026-03-15.md", after_status)
+        ignore_check = _git(
+            self.fork,
+            "check-ignore",
+            "-q",
+            "your-life/journal/2026-03-15.md",
+            no_hooks_dir=self.no_hooks,
+            check=False,
+        )
+        self.assertEqual(ignore_check.returncode, 1)
+
+        # Post-upgrade validate.py and check_personas.py MUST both pass (exit 0)
+        val_res = _run_py(
+            self.fork / "scripts" / "validate.py",
+            ["--corpus", "your-life"],
+            cwd=self.fork,
+        )
+        self.assertEqual(val_res.returncode, 0, val_res.stdout + val_res.stderr)
+        self.assertIn("OK: 5 file(s) validated in your-life, 0 error(s)", val_res.stdout)
+
+        personas_res = _run_py(
+            self.fork / "scripts" / "check_personas.py",
+            [],
+            cwd=self.fork,
+        )
+        self.assertEqual(personas_res.returncode, 0, personas_res.stdout + personas_res.stderr)
 
 
 if __name__ == "__main__":

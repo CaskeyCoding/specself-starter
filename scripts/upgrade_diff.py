@@ -5,8 +5,12 @@ Shows what upstream changed in the kit's *structure* (templates/, steering/,
 personas/, .claude/, scripts/, schemas/, .github/, privacy config, and docs)
 since the merge base with your fork, so you can pull upstream improvements
 after you've diverged, WITHOUT ever touching your private `your-life/` corpus.
-This script never reads, diffs, proposes, or writes anything under `your-life/`;
-it is a dry run that writes nothing at all.
+Distinguishes added/modified structure files (apply via `git checkout`) from
+deleted or renamed-away structure files (remove via `git rm`) and warns
+private-mode forks when upstream updates `.gitignore`.
+
+This script never reads, diffs, proposes, removes, or writes anything under
+`your-life/`; it is a dry run that writes nothing at all.
 
 Works natively on Windows, macOS, and Linux without Git Bash.
 
@@ -40,6 +44,7 @@ STRUCTURE: tuple[str, ...] = (
     "AGENTS.md",
     "CLAUDE.md",
     "GETTING-STARTED.md",
+    "FIRST-WEEKLY-REVIEW.md",
     "README.md",
     "CHANGELOG.md",
     "UPGRADING.md",
@@ -49,6 +54,13 @@ STRUCTURE: tuple[str, ...] = (
 
 REFUSE_CORPUS_MSG = (
     "refusing: your-life is your corpus, not kit structure; never upgraded."
+)
+
+CHANGED_HEADER = (
+    "Upstream changed these structure files (your edits win where you diverged):"
+)
+REMOVED_HEADER = (
+    "Upstream removed or renamed away these structure files (review before deleting):"
 )
 
 
@@ -72,6 +84,50 @@ def validate_structure_paths(paths: Sequence[str]) -> str | None:
         if is_corpus_path(p):
             return REFUSE_CORPUS_MSG
     return None
+
+
+def parse_name_status_z(raw: str) -> tuple[list[str], list[str]]:
+    """Parse `git diff --name-status -z` output into `(updated, removed)` lists.
+
+    Returns deduplicated, sorted lists of POSIX paths:
+      - `updated`: added, modified, type-changed, copied, or rename destinations
+        (apply with `git checkout <upstream> -- <path>`).
+      - `removed`: deleted or renamed-away source paths
+        (remove with `git rm -- <path>`).
+    """
+    tokens = raw.split("\0")
+    updated: set[str] = set()
+    removed: set[str] = set()
+    i = 0
+    n = len(tokens)
+    while i < n:
+        status = tokens[i]
+        if not status:
+            i += 1
+            continue
+        code = status[0]
+        if code in ("R", "C"):
+            if i + 2 >= n:
+                break
+            old_path = tokens[i + 1]
+            new_path = tokens[i + 2]
+            i += 3
+            if code == "R" and old_path:
+                removed.add(old_path)
+            if new_path:
+                updated.add(new_path)
+        else:
+            if i + 1 >= n:
+                break
+            path = tokens[i + 1]
+            i += 2
+            if not path:
+                continue
+            if code == "D":
+                removed.add(path)
+            else:
+                updated.add(path)
+    return sorted(updated), sorted(removed)
 
 
 def _run_git(
@@ -99,6 +155,38 @@ def _resolve_repo_root(explicit_root: str | None) -> Path:
     if rc == 0 and out.strip():
         return Path(out.strip()).resolve()
     return cwd
+
+
+def _locally_modified_retired_paths(
+    repo_root: Path, base: str, removed: Sequence[str]
+) -> list[str]:
+    """Return retired paths that still exist locally and differ from *base*.
+
+    Comparing *base* to the working tree catches both committed fork edits in
+    HEAD and uncommitted local edits on files upstream deleted or renamed away.
+    """
+    if not removed:
+        return []
+    rc, diff_out, _diff_err = _run_git(
+        [
+            "-c",
+            "core.quotepath=false",
+            "diff",
+            "--name-only",
+            base,
+            "--",
+            *removed,
+        ],
+        cwd=repo_root,
+    )
+    if rc != 0:
+        return []
+    modified: set[str] = set()
+    for line in diff_out.splitlines():
+        path = line.strip()
+        if path and (repo_root / path).exists():
+            modified.add(path)
+    return sorted(modified)
 
 
 def run_upgrade_diff(
@@ -170,12 +258,13 @@ def run_upgrade_diff(
     print("(your-life/ corpus is never compared or touched)", file=out)
     print("", file=out)
 
-    rc, name_out, name_err = _run_git(
+    rc, status_out, status_err = _run_git(
         [
             "-c",
             "core.quotepath=false",
             "diff",
-            "--name-only",
+            "--name-status",
+            "-z",
             base,
             upstream,
             "--",
@@ -185,20 +274,21 @@ def run_upgrade_diff(
     )
     if rc != 0:
         print(
-            f"git diff --name-only failed: {name_err.strip()}",
+            f"git diff --name-status failed: {status_err.strip()}",
             file=err,
         )
         return 2
 
-    changed = [line.strip() for line in name_out.splitlines() if line.strip()]
+    updated, removed = parse_name_status_z(status_out)
 
-    # Defense-in-depth: even if git ever returned a corpus path, fail closed.
-    for path in changed:
+    # Defense-in-depth: even if git ever returned a corpus path in either
+    # added/modified or removed/renamed lists, fail closed.
+    for path in (*updated, *removed):
         if is_corpus_path(path):
             print(REFUSE_CORPUS_MSG, file=err)
             return 2
 
-    if not changed:
+    if not updated and not removed:
         print(
             "Up to date: no upstream structure changes since your fork. "
             "Nothing to do.",
@@ -226,26 +316,75 @@ def run_upgrade_diff(
     stat_clean = stat_out.rstrip("\r\n")
     if stat_clean:
         print(stat_clean, file=out)
-    print("", file=out)
-    print(
-        "Upstream changed these structure files (your edits win where you diverged):",
-        file=out,
-    )
-    for path in changed:
-        print(f"  {path}", file=out)
+
+    if updated:
+        print("", file=out)
+        print(CHANGED_HEADER, file=out)
+        for path in updated:
+            print(f"  {path}", file=out)
+
+    if removed:
+        print("", file=out)
+        print(REMOVED_HEADER, file=out)
+        for path in removed:
+            print(f"  {path}", file=out)
+
     print("", file=out)
     print(
         "DRY RUN: nothing was written. Apply selectively, one file at a time:",
         file=out,
     )
-    print(
-        f"  git checkout {upstream} -- <path>     # take upstream's version of one file",
-        file=out,
-    )
-    print(
-        f"  git difftool {upstream} -- <path>     # or merge by hand, keeping your edits",
-        file=out,
-    )
+    if updated:
+        print(
+            f"  git checkout {upstream} -- <path>     # take upstream's version of one file",
+            file=out,
+        )
+        print(
+            f"  git difftool {upstream} -- <path>     # or merge by hand, keeping your edits",
+            file=out,
+        )
+    if removed:
+        print(
+            "  git rm -- <path>                      # remove a deleted or renamed-away structure file",
+            file=out,
+        )
+
+    modified_retired = _locally_modified_retired_paths(repo_root, base, removed)
+    if modified_retired:
+        print("", file=out)
+        print(
+            "WARNING (local edits on retired paths): these removed/renamed-away "
+            "structure files have local edits since the merge base:",
+            file=out,
+        )
+        for path in modified_retired:
+            print(f"  {path}", file=out)
+        print(
+            "Review and migrate your local edits before running `git rm -- <path>`.",
+            file=out,
+        )
+
+    if ".gitignore" in updated and (repo_root / ".specself-allow-corpus").is_file():
+        print("", file=out)
+        print(
+            "WARNING (private mode): .specself-allow-corpus is present and "
+            "upstream changed .gitignore.",
+            file=out,
+        )
+        print(
+            "Checking out upstream's .gitignore resets it to public-mode rules "
+            "(hiding untracked your-life/ files from git status).",
+            file=out,
+        )
+        print(
+            "If you apply .gitignore, re-run:",
+            file=out,
+        )
+        print(
+            "  python scripts/set_privacy_mode.py --private",
+            file=out,
+        )
+
     print("", file=out)
     print(
         "Then bump your local note of the version you're on (see CHANGELOG.md).",
