@@ -21,6 +21,14 @@ never affected.
 
 ## [Unreleased]
 
+### Weekly review walkthrough
+
+- Added `FIRST-WEEKLY-REVIEW.md`: a fictional source-cited review, a
+  Codex/Claude Code prompt, keep/discard and stop/resume choices, recovery
+  steps, and a disposable-copy observation exercise.
+- Fixed the v0.4.1 comparison link and Unreleased baseline without
+  moving published tags.
+
 ### Added
 
 - `scripts/mcp-config.py`: zero-dependency Python 3.11+ generator for
@@ -228,7 +236,8 @@ upgrade.
   diffs a fork's structure against upstream and proposes updates, never touching
   `your-life/` corpus (SS-15).
 
-[Unreleased]: https://github.com/CaskeyCoding/specself-starter/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/CaskeyCoding/specself-starter/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/CaskeyCoding/specself-starter/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/CaskeyCoding/specself-starter/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/CaskeyCoding/specself-starter/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/CaskeyCoding/specself-starter/compare/v0.2.0...v0.2.1

@@ -26,6 +26,13 @@ Work](https://caskeycoding.com/blog/spec-driven-development-and-the-folder-archi
 
 ## Test drive it in five minutes
 
+Start with a decision: in the fictional [February 26 journal](examples/sam-rivers/journal/2026-02-26.md),
+Sam Rivers kept coding past midnight and skipped a second run. What should
+change next week is Sam's call. The [first weekly review](FIRST-WEEKLY-REVIEW.md)
+walks from that dated source to one question, then shows how one observation
+in a disposable copy changes the report. It includes a copyable Codex and
+Claude Code prompt, keep/discard choices, and stop/resume recovery.
+
 Install Git and Python 3.11. The fictional demo runs locally without a
 GitHub sign-in or an agent account. From a terminal outside the repo, run:
 
