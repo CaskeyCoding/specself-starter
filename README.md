@@ -26,6 +26,13 @@ Work](https://caskeycoding.com/blog/spec-driven-development-and-the-folder-archi
 
 ## Test drive it in five minutes
 
+Start with a decision: in the fictional [February 26 journal](examples/sam-rivers/journal/2026-02-26.md),
+Sam Rivers kept coding past midnight and skipped a second run. What should
+change next week is Sam's call. The [first weekly review](FIRST-WEEKLY-REVIEW.md)
+walks from that dated source to one question, then shows how one observation
+in a disposable copy changes the report. It includes a copyable Codex and
+Claude Code prompt, keep/discard choices, and stop/resume recovery.
+
 Install Git and Python 3.11. The fictional demo runs locally without a
 GitHub sign-in or an agent account. From a terminal outside the repo, run:
 
@@ -186,8 +193,21 @@ The two repositories have a clear boundary so there is no CLI namespace collisio
   only the files you explicitly allowlist from `your-life/`. No MCP tool can edit
   your corpus, expand your allowlist, or read `your-life/.sensitive/`.
 
-Use `scripts/mcp-config.py` (stdlib-only Python 3.11+) to generate a policy
-manifest or ready-to-paste client config pointing at `your-life/`:
+Install `specself-local` `v0.3.0` from the GitHub Release wheel (or pinned Git tag;
+it is distributed on GitHub Releases rather than PyPI):
+
+```bash
+# Install from the GitHub Release wheel (recommended)
+python -m pip install https://github.com/CaskeyCoding/specself-local/releases/download/v0.3.0/specself_local-0.3.0-py3-none-any.whl
+
+# Or install from the pinned Git tag
+python -m pip install git+https://github.com/CaskeyCoding/specself-local.git@v0.3.0
+```
+
+Then use `scripts/mcp-config.py` (stdlib-only Python 3.11+) to generate a policy
+manifest or ready-to-paste client config pointing at `your-life/` and your
+installed `specself` executable (pass `--specself-bin /path/to/specself` if you
+installed it inside a virtual environment):
 
 ```bash
 # Write a v1 policy manifest and print a 1-line Claude Code registration command
@@ -198,15 +218,15 @@ python scripts/mcp-config.py --target claude-desktop --corpus your-life --includ
 python scripts/mcp-config.py --target codex --corpus your-life --policy-file specself-policy.json
 ```
 
-Or register `specself-local` directly in Claude Code with either a `--policy-file`
-or explicit `--allow` flags targeting `your-life/`:
+Or register the installed `specself` executable directly in Claude Code with
+either a `--policy-file` or explicit `--allow` flags targeting `your-life/`:
 
 ```bash
 # Using a policy manifest
-claude mcp add --transport stdio specself -- uvx --from specself-local specself mcp /path/to/specself-starter/your-life --policy-file /path/to/specself-policy.json
+claude mcp add --transport stdio specself -- specself mcp /path/to/specself-starter/your-life --policy-file /path/to/specself-policy.json
 
 # Or passing explicit selectors and a rolling 14-day journal window
-claude mcp add --transport stdio specself -- uvx --from specself-local specself mcp /path/to/specself-starter/your-life --allow vision.md --allow principles/core/pause-before-commit.md --allow journal/2026-10-10.md --journal-days 14
+claude mcp add --transport stdio specself -- specself mcp /path/to/specself-starter/your-life --allow vision.md --allow principles/core/pause-before-commit.md --allow journal/2026-10-10.md --journal-days 14
 ```
 
 See [`GETTING-STARTED.md`](GETTING-STARTED.md#4-local-read-only-mcp-server-specself-local)

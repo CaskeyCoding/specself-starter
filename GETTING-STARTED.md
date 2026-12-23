@@ -304,8 +304,21 @@ zero-dependency local stdio MCP server.
   `initialize.instructions`. Unselected files and `your-life/.sensitive/` are
   never read.
 
+Install `specself-local` `v0.3.0` from its GitHub Release wheel (or pinned tag;
+distributed via GitHub Releases rather than PyPI):
+
+```bash
+# Install from the GitHub Release wheel (recommended)
+python -m pip install https://github.com/CaskeyCoding/specself-local/releases/download/v0.3.0/specself_local-0.3.0-py3-none-any.whl
+
+# Or install from the pinned Git tag
+python -m pip install git+https://github.com/CaskeyCoding/specself-local.git@v0.3.0
+```
+
 Generate ready-to-use snippets with `scripts/mcp-config.py` (run `--help` for all
-options; you can test-drive it on `--corpus examples/sam-rivers` first):
+options; you can test-drive it on `--corpus examples/sam-rivers` first, and pass
+`--specself-bin /path/to/specself` if you installed `specself-local` in a
+virtual environment):
 
 ```bash
 # 1) Write a gitignored policy manifest and print a Claude Code add command
@@ -321,22 +334,26 @@ python scripts/mcp-config.py --target codex --corpus your-life --policy-file spe
 ```
 
 A minimal generic MCP JSON block (for Claude Desktop or any stdio MCP client)
-using `--policy-file` looks like:
+using `--policy-file` and your installed `specself` executable looks like:
 
 ```json
 {
   "mcpServers": {
     "specself": {
-      "command": "uvx",
+      "command": "specself",
       "args": [
-        "--from", "specself-local",
-        "specself", "mcp", "/path/to/specself-starter/your-life",
+        "mcp", "/path/to/specself-starter/your-life",
         "--policy-file", "/path/to/specself-starter/specself-policy.json"
       ]
     }
   }
 }
 ```
+
+(If `specself` is installed inside a virtual environment rather than on `PATH`,
+pass `--specself-bin /path/to/.venv/bin/specself` on macOS/Linux or
+`--specself-bin C:/path/to/.venv/Scripts/specself.exe` on Windows so `"command"`
+points directly to that executable.)
 
 Remember that `specself-policy.json` can reveal filenames from `your-life/`, so it
 is gitignored by default. And while `specself-local` is local and read-only, your

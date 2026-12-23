@@ -103,12 +103,11 @@ class TestMcpConfigGenerator(unittest.TestCase):
             self.assertEqual(res.returncode, 0, res.stderr)
             payload = json.loads(res.stdout)
             server = payload["mcpServers"]["specself"]
-            self.assertEqual(server["command"], "uvx")
+            self.assertEqual(server["command"], "specself")
             self.assertEqual(
                 server["args"],
                 [
-                    "--from", "specself-local",
-                    "specself", "mcp",
+                    "mcp",
                     (KIT_ROOT / "your-life").resolve().as_posix(),
                     "--allow", "vision.md",
                     "--allow", "principles/core/example.md",
@@ -134,16 +133,19 @@ class TestMcpConfigGenerator(unittest.TestCase):
             self.assertIn("journal/2026-02-26.md", manifest["allow"])
 
             tokens = shlex.split(res_cc.stdout.strip())
-            self.assertEqual(tokens[:6], ["claude", "mcp", "add", "--transport", "stdio", "specself"])
+            self.assertEqual(
+                tokens[:8],
+                ["claude", "mcp", "add", "--transport", "stdio", "specself", "--", "specself"],
+            )
+            self.assertNotIn("uvx", tokens)
             self.assertIn("--policy-file", tokens)
             self.assertIn(policy_path.resolve().as_posix(), tokens)
 
-            # Codex target produces valid TOML parseable by stdlib tomllib
+            # Codex target produces valid TOML parseable by stdlib tomllib (default launcher is specself)
             res_codex = _run_cli([
                 "--target", "codex",
                 "--corpus", str(KIT_ROOT / "your-life"),
                 "--policy-file", str(policy_path),
-                "--launcher", "specself",
                 "--server-name", "my_specself",
             ])
             self.assertEqual(res_codex.returncode, 0, res_codex.stderr)
@@ -160,6 +162,21 @@ class TestMcpConfigGenerator(unittest.TestCase):
                 ],
             )
 
+    def test_explicit_uvx_launcher_opt_in_still_works(self) -> None:
+        res = _run_cli([
+            "--target", "generic",
+            "--corpus", str(KIT_ROOT / "your-life"),
+            "--launcher", "uvx",
+            "--allow", "vision.md",
+        ])
+        self.assertEqual(res.returncode, 0, res.stderr)
+        server = json.loads(res.stdout)["mcpServers"]["specself"]
+        self.assertEqual(server["command"], "uvx")
+        self.assertEqual(
+            server["args"][:4],
+            ["--from", "specself-local", "specself", "mcp"],
+        )
+
     def test_starter_root_auto_resolves_to_your_life(self) -> None:
         # Passing the kit root with default --layout auto targets <repo>/your-life
         res_auto = _run_cli([
@@ -169,7 +186,7 @@ class TestMcpConfigGenerator(unittest.TestCase):
         ])
         self.assertEqual(res_auto.returncode, 0, res_auto.stderr)
         args = json.loads(res_auto.stdout)["mcpServers"]["specself"]["args"]
-        self.assertEqual(args[4], (KIT_ROOT / "your-life").resolve().as_posix())
+        self.assertEqual(args[1], (KIT_ROOT / "your-life").resolve().as_posix())
 
         # Passing --layout starter targets the repo root and emits --layout starter
         res_starter = _run_cli([
@@ -180,7 +197,7 @@ class TestMcpConfigGenerator(unittest.TestCase):
         ])
         self.assertEqual(res_starter.returncode, 0, res_starter.stderr)
         args_s = json.loads(res_starter.stdout)["mcpServers"]["specself"]["args"]
-        self.assertEqual(args_s[4], KIT_ROOT.resolve().as_posix())
+        self.assertEqual(args_s[1], KIT_ROOT.resolve().as_posix())
         self.assertIn("--layout", args_s)
         self.assertIn("starter", args_s)
 

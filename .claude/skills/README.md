@@ -34,8 +34,9 @@ accelerators, never dependencies.
 human's life. It diffs the kit's *structure* (`templates/`, `steering/`, `personas/`,
 `.claude/`, top-level docs) against upstream and proposes updates, so a diverged fork
 can pull improvements — **never** comparing or touching `your-life/` corpus. It pairs
-the deterministic [`upgrade/upgrade-diff.sh`](upgrade/upgrade-diff.sh) (a dry-run diff
-that hard-excludes corpus) with the judgment to rank and explain each change. See
+the deterministic [`scripts/upgrade_diff.py`](../../scripts/upgrade_diff.py) (a
+cross-platform dry-run diff that hard-excludes corpus; [`upgrade/upgrade-diff.sh`](upgrade/upgrade-diff.sh)
+is its thin POSIX wrapper) with the judgment to rank and explain each change. See
 [`../../UPGRADING.md`](../../UPGRADING.md) and [`../../CHANGELOG.md`](../../CHANGELOG.md).
 
 > **Transitional note.** The older `../commands/{daily,weekly,review}.md` slash commands
