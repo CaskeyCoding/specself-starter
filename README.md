@@ -4,6 +4,10 @@
 [![Release](https://img.shields.io/github/v/release/CaskeyCoding/specself-starter)](https://github.com/CaskeyCoding/specself-starter/releases)
 [![License: MIT](https://img.shields.io/github/license/CaskeyCoding/specself-starter)](LICENSE)
 [![specself-local on PyPI](https://img.shields.io/pypi/v/specself-local?label=specself-local)](https://pypi.org/project/specself-local/)
+[![MCP Registry](https://img.shields.io/badge/MCP_Registry-ai.specself%2Fspecself--local-blue)](https://registry.modelcontextprotocol.io/v0.1/servers/ai.specself%2Fspecself-local/versions/0.3.1)
+[![Listed in ToolIndex](https://toolindex.org/badges/specself-local.svg)](https://toolindex.org/tools/specself-local/)
+
+[![SpecSelf Local MCP server](https://mcprush.com/badge/specself-local-mcp/card.svg)](https://toolindex.org/tools/specself-local)
 
 **A life operating system your AI agent runs *with* you.**
 
@@ -182,11 +186,6 @@ for the SessionStart overdue nudge and the privacy guard that blocks committing
 your corpus or secrets (no Git Bash required on Windows).
 
 ## Connect your corpus via MCP (`specself-local`)
-
-[![Listed in ToolIndex](https://toolindex.org/badges/specself-local.svg)](https://toolindex.org/tools/specself-local/)
-[![MCP Registry](https://img.shields.io/badge/MCP_Registry-ai.specself%2Fspecself--local-blue)](https://registry.modelcontextprotocol.io/v0.1/servers/ai.specself%2Fspecself-local/versions/0.3.1)
-
-[![SpecSelf Local MCP server](https://mcprush.com/badge/specself-local-mcp/card.svg)](https://toolindex.org/tools/specself-local)
 
 To expose a deliberate, **read-only** slice of your `your-life/` markdown to any
 MCP-capable AI client (Claude Code, Claude Desktop, Codex, Cursor, etc.) without
