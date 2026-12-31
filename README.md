@@ -11,8 +11,8 @@
 
 **A life operating system your AI agent runs *with* you.**
 
-SpecSelf Starter is a clone-and-go template for organizing your whole life —
-principles, vision, goals, areas, projects, habits — as plain markdown that an
+SpecSelf Starter is a clone-and-go template for organizing your whole life
+(principles, vision, goals, areas, projects, habits) as plain markdown that an
 AI agent (Claude Code or any agent that reads files) can reason over with you.
 
 It applies the rigor of spec-driven development to living: every part of your
@@ -27,9 +27,7 @@ session inputs and file context to its provider.
 statement of intent that reality gets checked against. Your principles and
 goals are written as specs; the reviews are the tests.
 
-**Site:** [specself.ai](https://specself.ai) (quick start: [specself.ai/start/](https://specself.ai/start/)). The method essay behind the
-kit: [Spec-Driven Development and the Folder Architecture That Makes It
-Work](https://caskeycoding.com/blog/spec-driven-development-and-the-folder-architecture-that-makes-it-work).
+**Start and read more:** [Quick-start guide (`specself.ai/start`)](https://specself.ai/start/) | [Browse the worked corpus (`specself.ai/example`)](https://specself.ai/example) | [Landing page (`specself.ai`)](https://specself.ai) | [SpecSelf Starter case study](https://caskeycoding.com/case-studies/specself-starter) | [Spec-Driven Development and Folder Architecture](https://caskeycoding.com/blog/spec-driven-development-and-the-folder-architecture-that-makes-it-work)
 
 *Badge note: viewing this README on GitHub (directly or via GitHub's Camo image
 proxy) or on PyPI (directly or via a PyPI platform image proxy) fetches external
@@ -70,10 +68,12 @@ never saves anything as yours until you say so.
 *A scripted foundation sitting over the fictional Sam Rivers corpus. The agent
 surfaces and drafts; you decide and author.*
 
+Star [CaskeyCoding/specself-starter](https://github.com/CaskeyCoding/specself-starter) on GitHub to bookmark the template before creating your own private repository.
+
 ## The one rule
 
 > **You decide and commit. The agent organizes, connects, surfaces, and
-> challenges — but never silently authors your life.**
+> challenges, but never silently authors your life.**
 
 Every design choice in this kit serves that rule. It is what makes it safe to
 hand an agent your whole life. See [`steering/philosophy.md`](steering/philosophy.md).
@@ -105,17 +105,17 @@ The agent surfaces and challenges here; it never authors your record.
 ## The spine: horizons of focus
 
 Your daily actions connect all the way up to who you want to be. The agent's
-core job is keeping these layers **coherent** — flagging the project that serves
+core job is keeping these layers **coherent**: flagging the project that serves
 no goal, the goal that contradicts a principle, the area you've starved all week.
 
 | Horizon | Artifact | Lives in |
 |---|---|---|
-| **5 — Purpose & Principles** | what you stand for | `your-life/principles/`, `your-life/aspirational.md` |
-| **4 — Vision** (3–5 yr) | who you're becoming | `your-life/vision.md` |
-| **3 — Goals** (6–24 mo) | outcomes with success criteria | `your-life/goals/` |
-| **2 — Areas** (ongoing) | roles & standards to maintain | `your-life/areas/` |
-| **1 — Projects** (weeks–months) | outcomes with a finish line | `your-life/projects/` |
-| **Ground — Actions** | daily capture & plans | `your-life/journal/`, `reviews/` |
+| **5: Purpose & Principles** | what you stand for | `your-life/principles/`, `your-life/aspirational.md` |
+| **4: Vision** (3-5 yr) | who you're becoming | `your-life/vision.md` |
+| **3: Goals** (6-24 mo) | outcomes with success criteria | `your-life/goals/` |
+| **2: Areas** (ongoing) | roles & standards to maintain | `your-life/areas/` |
+| **1: Projects** (weeks-months) | outcomes with a finish line | `your-life/projects/` |
+| **Ground: Actions** | daily capture & plans | `your-life/journal/`, `reviews/` |
 
 See [`steering/coherence.md`](steering/coherence.md) for how the agent checks
 alignment across horizons.
@@ -166,8 +166,8 @@ specself-starter/
 ├── GETTING-STARTED.md   The one-time foundation session
 ├── CHANGELOG.md         Structure changes, versioned (for upgrading a fork)
 ├── UPGRADING.md         Pull kit improvements without touching your corpus
-├── examples/            A fictional worked corpus — see the system alive
-├── steering/            The method — your agent reads this every session
+├── examples/            A fictional worked corpus: see the system alive
+├── steering/            The method: your agent reads this every session
 │   ├── philosophy.md    The contract: you decide, the agent organizes
 │   ├── methodology.md   Two-axis principles + the horizons model + lifecycle
 │   ├── cadence.md       The daily → annual review loop
@@ -178,12 +178,12 @@ specself-starter/
 ├── templates/           One template per artifact: principle, goal, project, …
 ├── scripts/             Zero-dependency Python tools (validate, coherence, doctor, privacy hooks, mcp-config)
 ├── .claude/             Claude Code extras: persona subagents, /commands, hooks
-└── your-life/           YOUR content — gitignored; structure committed
+└── your-life/           YOUR content (gitignored; structure committed)
 ```
 
 ## Works with any agent
 
-The kit is plain markdown. `AGENTS.md` is the agent-neutral contract — point any
+The kit is plain markdown. `AGENTS.md` is the agent-neutral contract; point any
 capable agent at it. If you use **Claude Code**, the `.claude/` directory adds
 accelerators: each persona becomes a subagent, each cadence tier becomes a skill
 (`/foundation`, `/daily`, `/weekly`, `/monthly`, `/quarterly`, `/annual`) with
@@ -251,7 +251,7 @@ claude mcp add --transport stdio specself -- specself mcp /path/to/specself-star
 See [`GETTING-STARTED.md`](GETTING-STARTED.md#4-local-read-only-mcp-server-specself-local)
 for full client snippets (Claude Code, Claude Desktop, Codex, and generic MCP JSON).
 As with any hosted assistant, your MCP client may send selected content to its
-model provider — select only what you intend to share.
+model provider; select only what you intend to share.
 
 ## The hosted companion (optional)
 
@@ -274,7 +274,7 @@ method and works from files you control with your chosen agent; the app is one c
 
 ## Upgrading after you've diverged
 
-The kit is a starting point, not a dependency — but when upstream ships a better
+The kit is a starting point, not a dependency. When upstream ships a better
 template or a new skill, you can pull those **structure** improvements without
 losing your edits and **without ever touching your `your-life/` corpus**. Add the
 starter as an `upstream` remote, then run the **`/upgrade`** skill (or
