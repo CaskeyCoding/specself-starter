@@ -304,17 +304,17 @@ zero-dependency local stdio MCP server.
   advertised in MCP `initialize.instructions`. Unselected files and
   `your-life/.sensitive/` are never read.
 
-Install `specself-local==0.3.2` from [PyPI](https://pypi.org/project/specself-local/)
+Install `specself-local==0.3.3` from [PyPI](https://pypi.org/project/specself-local/)
 (published in the [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/ai.specself%2Fspecself-local/versions/latest)
-as `ai.specself/specself-local`), or run the built-in `0.3.2` clone-free
+as `ai.specself/specself-local`), or run the built-in `0.3.3` clone-free
 `specself setup` command directly with `uvx`:
 
 ```bash
-# Install specself-local 0.3.2 from PyPI
-python -m pip install specself-local==0.3.2
+# Install specself-local 0.3.3 from PyPI
+python -m pip install specself-local==0.3.3
 
 # Or run clone-free setup directly via uvx (supports codex, claude-code, and cursor)
-uvx --from specself-local==0.3.2 specself setup --corpus /path/to/notes --select goal-alpha.md --client codex
+uvx --from specself-local==0.3.3 specself setup --corpus /path/to/notes --select goal-alpha.md --client codex
 ```
 
 Generate ready-to-use snippets with `scripts/mcp-config.py` (run `--help` for all
