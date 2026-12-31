@@ -4,7 +4,7 @@
 [![Release](https://img.shields.io/github/v/release/CaskeyCoding/specself-starter)](https://github.com/CaskeyCoding/specself-starter/releases)
 [![License: MIT](https://img.shields.io/github/license/CaskeyCoding/specself-starter)](LICENSE)
 [![specself-local on PyPI](https://img.shields.io/pypi/v/specself-local?label=specself-local)](https://pypi.org/project/specself-local/)
-[![MCP Registry](https://img.shields.io/badge/MCP_Registry-ai.specself%2Fspecself--local-blue)](https://registry.modelcontextprotocol.io/v0.1/servers/ai.specself%2Fspecself-local/versions/0.3.1)
+[![MCP Registry](https://img.shields.io/badge/MCP_Registry-ai.specself%2Fspecself--local-blue)](https://registry.modelcontextprotocol.io/v0.1/servers/ai.specself%2Fspecself-local/versions/latest)
 [![Listed in ToolIndex](https://toolindex.org/badges/specself-local.svg)](https://toolindex.org/tools/specself-local/)
 
 [![SpecSelf Local MCP server](https://mcprush.com/badge/specself-local-mcp/card.svg)](https://toolindex.org/tools/specself-local)
@@ -27,9 +27,15 @@ session inputs and file context to its provider.
 statement of intent that reality gets checked against. Your principles and
 goals are written as specs; the reviews are the tests.
 
-**Site:** [specself.ai](https://specself.ai). The method essay behind the
+**Site:** [specself.ai](https://specself.ai) (quick start: [specself.ai/start/](https://specself.ai/start/)). The method essay behind the
 kit: [Spec-Driven Development and the Folder Architecture That Makes It
 Work](https://caskeycoding.com/blog/spec-driven-development-and-the-folder-architecture-that-makes-it-work).
+
+*Badge note: viewing this README on GitHub (directly or via GitHub's Camo image
+proxy) or on PyPI (directly or via a PyPI platform image proxy) fetches external
+badge SVGs from `github.com`, `img.shields.io`, `toolindex.org`, and
+`mcprush.com`. Local kit execution and the `specself-local` runtime make no
+badge requests.*
 
 ---
 
@@ -197,20 +203,24 @@ The two repositories have a clear boundary so there is no CLI namespace collisio
 - **`specself-starter` (this repo)** is the plain-markdown life OS kit, method,
   templates, steering, personas, and standalone `scripts/*.py` helpers. It does
   not install a `specself` CLI package.
-- **`specself-local`** owns the `specself` CLI (`specself init`, `specself doctor`,
-  `specself mcp`) and runs a zero-dependency local stdio MCP server that serves
-  only the files you explicitly allowlist from `your-life/`. No MCP tool can edit
-  your corpus, expand your allowlist, or read `your-life/.sensitive/`.
+- **`specself-local`** owns the `specself` CLI (`specself init`, `specself setup`,
+  `specself doctor`, `specself mcp`) and runs a zero-dependency local stdio MCP
+  server that serves only the files you explicitly allowlist from `your-life/`.
+  No MCP tool can edit your corpus, expand your allowlist, or read
+  `your-life/.sensitive/`.
 
-Install `specself-local` `v0.3.0` from the GitHub Release wheel (or pinned Git tag;
-it is distributed on GitHub Releases rather than PyPI):
+Install `specself-local==0.3.2` from [PyPI](https://pypi.org/project/specself-local/)
+(also listed in the [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/ai.specself%2Fspecself-local/versions/latest)
+as `ai.specself/specself-local`), or run the built-in `0.3.2` clone-free
+`specself setup` command directly with `uvx` if you want to connect an existing
+folder of markdown notes without cloning `specself-starter`:
 
 ```bash
-# Install from the GitHub Release wheel (recommended)
-python -m pip install https://github.com/CaskeyCoding/specself-local/releases/download/v0.3.0/specself_local-0.3.0-py3-none-any.whl
+# Install specself-local 0.3.2 from PyPI
+python -m pip install specself-local==0.3.2
 
-# Or install from the pinned Git tag
-python -m pip install git+https://github.com/CaskeyCoding/specself-local.git@v0.3.0
+# Or run clone-free setup directly via uvx (supports codex, claude-code, and cursor)
+uvx --from specself-local==0.3.2 specself setup --corpus /path/to/notes --select goal-alpha.md --client codex
 ```
 
 Then use `scripts/mcp-config.py` (stdlib-only Python 3.11+) to generate a policy

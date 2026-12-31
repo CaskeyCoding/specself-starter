@@ -284,5 +284,73 @@ class TestMcpConfigGenerator(unittest.TestCase):
             self.assertTrue(any("unsupported filename" in w for w in warnings))
 
 
+class TestStarterDocsContract(unittest.TestCase):
+    """Focused content assertions for README.md and GETTING-STARTED.md."""
+
+    def test_readme_and_getting_started_use_pypi_032_and_latest_registry(self) -> None:
+        readme = (KIT_ROOT / "README.md").read_text(encoding="utf-8")
+        getting_started = (KIT_ROOT / "GETTING-STARTED.md").read_text(encoding="utf-8")
+        registry_latest = (
+            "https://registry.modelcontextprotocol.io/v0.1/servers/"
+            "ai.specself%2Fspecself-local/versions/latest"
+        )
+
+        for label, text in (("README.md", readme), ("GETTING-STARTED.md", getting_started)):
+            with self.subTest(doc=label):
+                self.assertIn("specself-local==0.3.2", text)
+                self.assertIn("python -m pip install specself-local==0.3.2", text)
+                self.assertIn("https://pypi.org/project/specself-local/", text)
+                self.assertIn(registry_latest, text)
+                self.assertIn("specself setup", text)
+
+                lower = text.lower()
+                for forbidden in (
+                    "releases/download/v0.3.0",
+                    "specself_local-0.3.0",
+                    "specself-local.git@v0.3.0",
+                    "rather than pypi",
+                    "/versions/0.3.1",
+                    "once published",
+                    "pending pypi",
+                    "coming soon to pypi",
+                    "mcprush.com/to/",
+                    "app.specself.com",
+                ):
+                    self.assertNotIn(forbidden, lower, f"{label} contains forbidden text: {forbidden}")
+
+    def test_readme_badges_top_30_and_four_host_disclosure(self) -> None:
+        readme_lines = (KIT_ROOT / "README.md").read_text(encoding="utf-8").splitlines()
+        readme = "\n".join(readme_lines)
+
+        badge_lines = [
+            (idx + 1, line)
+            for idx, line in enumerate(readme_lines)
+            if line.startswith("[![")
+        ]
+        self.assertEqual(len(badge_lines), 7, f"Expected 7 top badges, found {len(badge_lines)}")
+        for lineno, line in badge_lines:
+            self.assertLessEqual(lineno, 30, f"Badge past line 30 (line {lineno}): {line}")
+
+        self.assertIn("![Listed in ToolIndex](https://toolindex.org/badges/specself-local.svg)", readme)
+        self.assertIn(
+            "[![SpecSelf Local MCP server](https://mcprush.com/badge/specself-local-mcp/card.svg)]"
+            "(https://toolindex.org/tools/specself-local)",
+            readme,
+        )
+        self.assertIn("https://specself.ai", readme)
+        self.assertIn("https://specself.ai/start/", readme)
+
+        # 4-host GitHub/Camo + PyPI platform image proxy disclosure
+        for token in (
+            "GitHub's Camo image",
+            "PyPI platform image proxy",
+            "github.com",
+            "img.shields.io",
+            "toolindex.org",
+            "mcprush.com",
+        ):
+            self.assertIn(token, readme)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

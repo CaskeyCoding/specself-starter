@@ -299,20 +299,22 @@ zero-dependency local stdio MCP server.
 - **`specself-starter` (this repo)** is the markdown kit, method, and `scripts/`
   utilities (it does not install a `specself` CLI command).
 - **`specself-local`** provides the `specself` CLI (`specself init`,
-  `specself doctor`, `specself mcp`) and exposes only the exact `your-life/`
-  files you allowlist, read-only, with the SpecSelf one rule advertised in MCP
-  `initialize.instructions`. Unselected files and `your-life/.sensitive/` are
-  never read.
+  `specself setup`, `specself doctor`, `specself mcp`) and exposes only the exact
+  `your-life/` files you allowlist, read-only, with the SpecSelf one rule
+  advertised in MCP `initialize.instructions`. Unselected files and
+  `your-life/.sensitive/` are never read.
 
-Install `specself-local` `v0.3.0` from its GitHub Release wheel (or pinned tag;
-distributed via GitHub Releases rather than PyPI):
+Install `specself-local==0.3.2` from [PyPI](https://pypi.org/project/specself-local/)
+(published in the [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/ai.specself%2Fspecself-local/versions/latest)
+as `ai.specself/specself-local`), or run the built-in `0.3.2` clone-free
+`specself setup` command directly with `uvx`:
 
 ```bash
-# Install from the GitHub Release wheel (recommended)
-python -m pip install https://github.com/CaskeyCoding/specself-local/releases/download/v0.3.0/specself_local-0.3.0-py3-none-any.whl
+# Install specself-local 0.3.2 from PyPI
+python -m pip install specself-local==0.3.2
 
-# Or install from the pinned Git tag
-python -m pip install git+https://github.com/CaskeyCoding/specself-local.git@v0.3.0
+# Or run clone-free setup directly via uvx (supports codex, claude-code, and cursor)
+uvx --from specself-local==0.3.2 specself setup --corpus /path/to/notes --select goal-alpha.md --client codex
 ```
 
 Generate ready-to-use snippets with `scripts/mcp-config.py` (run `--help` for all
