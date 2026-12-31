@@ -287,7 +287,7 @@ class TestMcpConfigGenerator(unittest.TestCase):
 class TestStarterDocsContract(unittest.TestCase):
     """Focused content assertions for README.md and GETTING-STARTED.md."""
 
-    def test_readme_and_getting_started_use_pypi_032_and_latest_registry(self) -> None:
+    def test_readme_and_getting_started_use_pypi_033_and_latest_registry(self) -> None:
         readme = (KIT_ROOT / "README.md").read_text(encoding="utf-8")
         getting_started = (KIT_ROOT / "GETTING-STARTED.md").read_text(encoding="utf-8")
         registry_latest = (
@@ -297,14 +297,16 @@ class TestStarterDocsContract(unittest.TestCase):
 
         for label, text in (("README.md", readme), ("GETTING-STARTED.md", getting_started)):
             with self.subTest(doc=label):
-                self.assertIn("specself-local==0.3.2", text)
-                self.assertIn("python -m pip install specself-local==0.3.2", text)
+                self.assertIn("specself-local==0.3.3", text)
+                self.assertIn("python -m pip install specself-local==0.3.3", text)
+                self.assertIn("uvx --from specself-local==0.3.3", text)
                 self.assertIn("https://pypi.org/project/specself-local/", text)
                 self.assertIn(registry_latest, text)
                 self.assertIn("specself setup", text)
 
                 lower = text.lower()
                 for forbidden in (
+                    "0.3.2",
                     "releases/download/v0.3.0",
                     "specself_local-0.3.0",
                     "specself-local.git@v0.3.0",
